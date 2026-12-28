@@ -9,7 +9,7 @@ labels: bug
 <!-- Describe what happened and what you expected / Popiš co se stalo a co jsi čekal. -->
 
 ## Environment / Prostředí
-- App version / Verze aplikace: `v1.1.0`
+- App version / Verze aplikace: `v1.1.1`
 - Windows version / Verze Windows: (e.g. Windows 11 24H2)
 - Headset connected via / Připojení: USB (`VID_0B05&PID_1859`)
 - Equalizer APO installed / Nainstalován Equalizer APO: Yes / No

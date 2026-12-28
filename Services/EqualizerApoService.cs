@@ -224,9 +224,20 @@ public sealed class EqualizerApoService
             if (s.EqEnabled) activeParts.Add($"EQ ({s.ActiveEqPreset})");
             if (s.PerfectVoiceEnabled) activeParts.Add("Mic Voice");
 
-            return activeParts.Count > 0
+            bool hasDefaultExample = File.Exists(mainConfigPath) &&
+                File.ReadAllLines(mainConfigPath, Encoding.UTF8)
+                    .Any(line =>
+                    {
+                        var t = line.TrimStart();
+                        return !t.StartsWith('#') && t.Contains("Include: example.txt", StringComparison.OrdinalIgnoreCase);
+                    });
+
+            var baseMsg = activeParts.Count > 0
                 ? "DSP active via Equalizer APO: " + string.Join(" · ", activeParts)
                 : "DSP bypassed (clean signal via Equalizer APO).";
+            return hasDefaultExample
+                ? baseMsg + "  (Tip: remove default 'Include: example.txt' in Equalizer APO config.txt)"
+                : baseMsg;
         }
         catch (UnauthorizedAccessException)
         {

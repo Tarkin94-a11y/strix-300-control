@@ -895,6 +895,13 @@ public partial class MainWindow : Window
     private void DspSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (!_uiReady || _suppressUiEvents) return;
+        _suppressUiEvents = true;
+        if (ReferenceEquals(sender, SliderBass) && e.NewValue > 0.5) ChkBass.IsChecked = true;
+        else if (ReferenceEquals(sender, SliderVoice) && e.NewValue > 0.5) ChkVoice.IsChecked = true;
+        else if (ReferenceEquals(sender, SliderReverb) && e.NewValue > 0.5) ChkReverb.IsChecked = true;
+        else if (ReferenceEquals(sender, SliderPerfectVoice) && e.NewValue > 0.5) ChkPerfectVoice.IsChecked = true;
+        _suppressUiEvents = false;
+
         TxtBassVal.Text = $"{(int)Math.Round(SliderBass.Value)}%";
         TxtVoiceVal.Text = $"{(int)Math.Round(SliderVoice.Value)}%";
         TxtReverbVal.Text = $"{(int)Math.Round(SliderReverb.Value)}%";
@@ -906,6 +913,9 @@ public partial class MainWindow : Window
     private void CmbReverbPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_uiReady || _suppressUiEvents) return;
+        _suppressUiEvents = true;
+        ChkReverb.IsChecked = true;
+        _suppressUiEvents = false;
         SaveAndApplyDsp();
     }
 
@@ -916,6 +926,7 @@ public partial class MainWindow : Window
         if (preset is null) return;
 
         _suppressUiEvents = true;
+        if (preset.Name != "Flat") ChkEqEnabled.IsChecked = true;
         double[] gains = preset.Name == "Custom" ? _settings.CustomEqBands : preset.GainsDb;
         SliderPreamp.Value = preset.PreampDb;
         TxtPreamp.Text = $"{preset.PreampDb:0.0} dB";
@@ -940,6 +951,7 @@ public partial class MainWindow : Window
             _settings.CustomEqBands = _eqSliders.Select(s => s.Value).ToArray();
             _settings.ActiveEqPreset = "Custom";
             _suppressUiEvents = true;
+            ChkEqEnabled.IsChecked = true;
             CmbEqPreset.SelectedItem = "Custom";
             _suppressUiEvents = false;
         }

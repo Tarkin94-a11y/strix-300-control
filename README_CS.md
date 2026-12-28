@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img alt="Verze" src="https://img.shields.io/badge/version-1.1.0-e62846" />
+  <img alt="Verze" src="https://img.shields.io/badge/version-1.1.1-e62846" />
   <img alt="Platforma" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
   <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
@@ -29,7 +29,7 @@
   <a href="https://paypal.me/Tarkin94"><img alt="PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white" /></a>
 </p>
 
-**[Stáhnout v1.1.0 pro Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.1.0)** · [Sestavení ze zdrojového kódu](#sestavení-ze-zdrojového-kódu)
+**[Stáhnout v1.1.1 pro Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.1.1)** · [Sestavení ze zdrojového kódu](#sestavení-ze-zdrojového-kódu)
 
 ## Proč není potřeba ovladač z Armoury Crate
 

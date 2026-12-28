@@ -2,6 +2,12 @@
 
 All notable changes to **Strix 300 Control** are documented in this file.
 
+## v1.1.1 — 2026-12-28
+
+### Fixed / Improved
+- **Auto-enable DSP/EQ toggles on slider adjustment** — moving any EQ, *Bass Boost*, *Voice Clarity*, *Reverb*, or *Perfect Voice* slider (or selecting a non-*Flat* EQ preset / reverb room) now automatically switches that effect's `ON/OFF` toggle to `ON`, preventing silent edits while bypassed.
+- **Equalizer APO default `example.txt` warning** — status bar now displays a hint if an uncommented `Include: example.txt` is still active in `Equalizer APO\config\config.txt` (ignores commented `#` lines).
+
 ## v1.1.0 — 2026-12-28
 
 Major feature release bringing full Armoury Crate-style *Device Settings* and *Sound Optimization* controls in a clean two-column dark UI — with zero Armoury Crate bloat.
