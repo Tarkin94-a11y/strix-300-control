@@ -26,6 +26,7 @@ public sealed class CoreAudioService : IDisposable
 
     private static Guid IidEndpointVolume = new("5CDF2C82-841E-4546-9722-0CF74078229A");
     private static Guid IidMeterInfo = new("C02216F6-8C67-4B5B-9D00-D008E73E0064");
+    private static Guid IidSessionManager2 = new("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");
 
     private IMMDeviceEnumerator? _enumerator;
     private string? _cachedRenderId;
@@ -122,6 +123,8 @@ public sealed class CoreAudioService : IDisposable
                 RenderEndpointId = meta.RenderEndpointId,
                 RenderName = meta.RenderName,
                 RenderFormat = meta.RenderFormat,
+                RenderBitDepth = meta.RenderBitDepth,
+                RenderSampleRate = meta.RenderSampleRate,
                 RenderIsDefault = meta.RenderIsDefault,
                 RenderIsDefaultComm = meta.RenderIsDefaultComm,
                 RenderVolume = rVol,
@@ -158,8 +161,8 @@ public sealed class CoreAudioService : IDisposable
         string? defaultCaptureConsole = GetDefaultEndpointId(ECapture, EConsole);
         string? defaultCaptureComm = GetDefaultEndpointId(ECapture, ECommunications);
 
-        var renderDev = FindTargetEndpoint(ERender, out var renderId, out var renderName, out var renderFormat);
-        var captureDev = FindTargetEndpoint(ECapture, out var captureId, out var captureName, out var captureFormat);
+        var renderDev = FindTargetEndpoint(ERender, out var renderId, out var renderName, out var renderFormat, out var renderBits, out var renderRate);
+        var captureDev = FindTargetEndpoint(ECapture, out var captureId, out var captureName, out var captureFormat, out _, out _);
 
         UpdateRenderHandles(renderDev, renderId);
         UpdateCaptureHandles(captureDev, captureId);
@@ -174,6 +177,8 @@ public sealed class CoreAudioService : IDisposable
             RenderEndpointId = renderId,
             RenderName = renderName ?? "—",
             RenderFormat = renderFormat ?? "—",
+            RenderBitDepth = renderBits ?? "16 Bits",
+            RenderSampleRate = renderRate ?? "48000 Hz",
             RenderIsDefault = renderId is not null && string.Equals(renderId, defaultRenderConsole, StringComparison.OrdinalIgnoreCase),
             RenderIsDefaultComm = renderId is not null && string.Equals(renderId, defaultRenderComm, StringComparison.OrdinalIgnoreCase),
             CaptureEndpointId = captureId,
@@ -193,6 +198,195 @@ public sealed class CoreAudioService : IDisposable
             _renderVolume?.SetMasterVolumeLevelScalar(scalar, ref empty);
         }
         catch { InvalidateRenderHandles(); }
+    }
+
+    public void SetRenderBalanceDb(double flDb, double frDb)
+    {
+        if (_renderVolume is null) return;
+        try
+        {
+            _renderVolume.GetChannelCount(out int count);
+            if (count < 2) return;
+            _renderVolume.GetMasterVolumeLevelScalar(out float master);
+            // Attenuate the quieter side relative to the louder side (never exceeds master volume).
+            double maxDb = Math.Max(flDb, frDb);
+            float gainL = (float)Math.Clamp(Math.Pow(10.0, (flDb - maxDb) / 20.0), 0.0, 1.0);
+            float gainR = (float)Math.Clamp(Math.Pow(10.0, (frDb - maxDb) / 20.0), 0.0, 1.0);
+            var empty = Guid.Empty;
+            _renderVolume.SetChannelVolumeLevelScalar(0, master * gainL, ref empty);
+            _renderVolume.SetChannelVolumeLevelScalar(1, master * gainR, ref empty);
+        }
+        catch { /* ignore */ }
+    }
+
+    public List<AudioSessionItem> GetRenderSessions()
+    {
+        var list = new List<AudioSessionItem>();
+        if (_disposed || _enumerator is null || _cachedMetadata.RenderEndpointId is null)
+            return list;
+
+        try
+        {
+            if (_enumerator.GetDevice(_cachedMetadata.RenderEndpointId, out var dev) != 0 || dev is null)
+                return list;
+            try
+            {
+                if (dev.Activate(ref IidSessionManager2, ClsCtxAll, IntPtr.Zero, out var mgrObj) != 0 || mgrObj is null)
+                    return list;
+                var mgr = (IAudioSessionManager2)mgrObj;
+                try
+                {
+                    if (mgr.GetSessionEnumerator(out var en) != 0 || en is null)
+                        return list;
+                    try
+                    {
+                        en.GetCount(out int count);
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (en.GetSession(i, out var ctrl) != 0 || ctrl is null) continue;
+                            try
+                            {
+                                ctrl.GetState(out int state);
+                                if (state == 2) continue; // Expired
+
+                                ctrl.GetSessionInstanceIdentifier(out string instId);
+                                ctrl.GetProcessId(out uint pid);
+                                bool isSys = ctrl.IsSystemSoundsSession() == 0;
+                                ctrl.GetDisplayName(out string disp);
+
+                                string name = ResolveSessionName(disp, pid, isSys);
+                                var vol = (ISimpleAudioVolume)ctrl;
+                                vol.GetMasterVolume(out float v);
+                                vol.GetMute(out bool m);
+
+                                float peak = 0;
+                                try
+                                {
+                                    if (ctrl is IAudioMeterInformation meter)
+                                        meter.GetPeakValue(out peak);
+                                }
+                                catch { }
+
+                                list.Add(new AudioSessionItem(instId ?? $"pid:{pid}:{i}", name, pid, v, m, peak));
+                            }
+                            finally
+                            {
+                                Marshal.ReleaseComObject(ctrl);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        Marshal.ReleaseComObject(en);
+                    }
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(mgr);
+                }
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(dev);
+            }
+        }
+        catch { /* ignore */ }
+
+        return list
+            .GroupBy(s => s.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .OrderByDescending(s => s.Peak > 0.001f)
+            .ThenBy(s => s.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public void SetSessionVolume(string instanceId, float volume)
+    {
+        ModifySession(instanceId, vol =>
+        {
+            var empty = Guid.Empty;
+            vol.SetMasterVolume(Math.Clamp(volume, 0f, 1f), ref empty);
+        });
+    }
+
+    public void SetSessionMute(string instanceId, bool mute)
+    {
+        ModifySession(instanceId, vol =>
+        {
+            var empty = Guid.Empty;
+            vol.SetMute(mute, ref empty);
+        });
+    }
+
+    private void ModifySession(string instanceId, Action<ISimpleAudioVolume> action)
+    {
+        if (_disposed || _enumerator is null || _cachedMetadata.RenderEndpointId is null) return;
+        try
+        {
+            if (_enumerator.GetDevice(_cachedMetadata.RenderEndpointId, out var dev) != 0 || dev is null) return;
+            try
+            {
+                if (dev.Activate(ref IidSessionManager2, ClsCtxAll, IntPtr.Zero, out var mgrObj) != 0 || mgrObj is null) return;
+                var mgr = (IAudioSessionManager2)mgrObj;
+                try
+                {
+                    if (mgr.GetSessionEnumerator(out var en) != 0 || en is null) return;
+                    try
+                    {
+                        en.GetCount(out int count);
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (en.GetSession(i, out var ctrl) != 0 || ctrl is null) continue;
+                            try
+                            {
+                                ctrl.GetSessionInstanceIdentifier(out string instId);
+                                if (string.Equals(instId, instanceId, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    action((ISimpleAudioVolume)ctrl);
+                                    break;
+                                }
+                            }
+                            finally
+                            {
+                                Marshal.ReleaseComObject(ctrl);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        Marshal.ReleaseComObject(en);
+                    }
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(mgr);
+                }
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(dev);
+            }
+        }
+        catch { /* ignore */ }
+    }
+
+    private static string ResolveSessionName(string displayName, uint pid, bool isSystemSounds)
+    {
+        if (isSystemSounds) return "System Sounds";
+        if (!string.IsNullOrWhiteSpace(displayName) && !displayName.StartsWith("@%", StringComparison.Ordinal))
+            return displayName;
+        if (pid > 0)
+        {
+            try
+            {
+                using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+                if (!string.IsNullOrWhiteSpace(p.MainWindowTitle))
+                    return p.MainWindowTitle.Length > 34 ? p.MainWindowTitle[..34] + "…" : p.MainWindowTitle;
+                return p.ProcessName;
+            }
+            catch { }
+        }
+        return $"App ({pid})";
     }
 
     public void SetRenderMute(bool mute)
@@ -295,11 +489,13 @@ public sealed class CoreAudioService : IDisposable
         }
     }
 
-    private IMMDevice? FindTargetEndpoint(int dataFlow, out string? id, out string? name, out string? format)
+    private IMMDevice? FindTargetEndpoint(int dataFlow, out string? id, out string? name, out string? format, out string? bitsText, out string? rateText)
     {
         id = null;
         name = null;
         format = null;
+        bitsText = null;
+        rateText = null;
         if (_enumerator is null) return null;
 
         int hr = _enumerator.EnumAudioEndpoints(dataFlow, DeviceStateActive, out var col);
@@ -335,7 +531,7 @@ public sealed class CoreAudioService : IDisposable
                             {
                                 dev.GetId(out id);
                                 name = string.IsNullOrWhiteSpace(friendly) ? desc : friendly;
-                                format = ReadDeviceFormat(store);
+                                format = ReadDeviceFormat(store, out bitsText, out rateText);
                                 keep = true;
                                 return dev;
                             }
@@ -426,8 +622,10 @@ public sealed class CoreAudioService : IDisposable
         }
     }
 
-    private static string ReadDeviceFormat(IPropertyStore store)
+    private static string ReadDeviceFormat(IPropertyStore store, out string bitsText, out string rateText)
     {
+        bitsText = "16 Bits";
+        rateText = "48000 Hz";
         var key = PKeyDeviceFormat;
         if (store.GetValue(ref key, out var pv) != 0) return "—";
         try
@@ -437,6 +635,8 @@ public sealed class CoreAudioService : IDisposable
             ushort channels = (ushort)Marshal.ReadInt16(pv.blobPtr, 2);
             int sampleRate = Marshal.ReadInt32(pv.blobPtr, 4);
             ushort bits = (ushort)Marshal.ReadInt16(pv.blobPtr, 14);
+            bitsText = $"{bits} Bits";
+            rateText = $"{sampleRate} Hz";
             string chLabel = channels switch
             {
                 1 => "Mono",
@@ -563,5 +763,52 @@ public sealed class CoreAudioService : IDisposable
         [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr key, ref PropVariant value);
         [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, int role);
         [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string id, int visible);
+    }
+
+    [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioSessionManager2
+    {
+        [PreserveSig] int GetAudioSessionControl(IntPtr audioSessionGuid, uint streamFlags, out IntPtr sessionControl);
+        [PreserveSig] int GetSimpleAudioVolume(IntPtr audioSessionGuid, uint streamFlags, out ISimpleAudioVolume audioVolume);
+        [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator sessionEnum);
+        [PreserveSig] int RegisterSessionNotification(IntPtr sessionNotification);
+        [PreserveSig] int UnregisterSessionNotification(IntPtr sessionNotification);
+        [PreserveSig] int RegisterDuckNotification(IntPtr sessionId, IntPtr duckNotification);
+        [PreserveSig] int UnregisterDuckNotification(IntPtr duckNotification);
+    }
+
+    [Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioSessionEnumerator
+    {
+        [PreserveSig] int GetCount(out int sessionCount);
+        [PreserveSig] int GetSession(int sessionIndex, out IAudioSessionControl2 session);
+    }
+
+    [Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioSessionControl2
+    {
+        [PreserveSig] int GetState(out int state);
+        [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string retVal);
+        [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string value, ref Guid eventContext);
+        [PreserveSig] int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string retVal);
+        [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string value, ref Guid eventContext);
+        [PreserveSig] int GetGroupingParam(out Guid retVal);
+        [PreserveSig] int SetGroupingParam(ref Guid overrideVal, ref Guid eventContext);
+        [PreserveSig] int RegisterAudioSessionNotification(IntPtr newNotifications);
+        [PreserveSig] int UnregisterAudioSessionNotification(IntPtr newNotifications);
+        [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string retVal);
+        [PreserveSig] int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string retVal);
+        [PreserveSig] int GetProcessId(out uint retVal);
+        [PreserveSig] int IsSystemSoundsSession();
+        [PreserveSig] int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool optOut);
+    }
+
+    [Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface ISimpleAudioVolume
+    {
+        [PreserveSig] int SetMasterVolume(float level, ref Guid eventContext);
+        [PreserveSig] int GetMasterVolume(out float level);
+        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid eventContext);
+        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 }

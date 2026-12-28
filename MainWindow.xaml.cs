@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly EqualizerApoService _eqService = new();
     private readonly DriverDiagnosticsService _diagService = new();
     private readonly MicMonitorService _micMonitor = new();
+    private readonly SpatialDemoService _spatialDemo = new();
 
     private readonly AppSettings _settings;
     private readonly DispatcherTimer _meterTimer;
@@ -41,15 +42,17 @@ public partial class MainWindow : Window
     private HeadsetSnapshot? _lastSnapshot;
     private DriverStatusReport? _lastReport;
 
+    private readonly Slider[] _channelSliders = new Slider[8];
+    private readonly TextBlock[] _channelValueLabels = new TextBlock[8];
     private readonly Slider[] _eqSliders = new Slider[10];
     private readonly TextBlock[] _eqValueLabels = new TextBlock[10];
-    private readonly Dictionary<string, Button> _presetButtons = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly Brush OnlineBgBrush = CreateFrozenBrush(20, 38, 32);
     private static readonly Brush OnlineBorderBrush = CreateFrozenBrush(38, 120, 88);
     private static readonly Brush OfflineBgBrush = CreateFrozenBrush(42, 30, 18);
     private static readonly Brush OfflineBorderBrush = CreateFrozenBrush(140, 96, 36);
 
+    private bool _uiReady;
     private bool _suppressUiEvents;
     private bool _allowExit;
     private bool _hotkeyRegistered;
@@ -57,6 +60,8 @@ public partial class MainWindow : Window
     private bool? _lastConnectedVisual;
     private string _lastTrayTip = string.Empty;
     private double _smoothL, _smoothR, _smoothMic;
+    private string _lastBitDepth = string.Empty;
+    private string _lastSampleRate = string.Empty;
 
     private static Brush CreateFrozenBrush(byte r, byte g, byte b)
     {
@@ -73,8 +78,11 @@ public partial class MainWindow : Window
         _settings.ActiveEqPreset = MapLegacyPresetName(_settings.ActiveEqPreset);
         Icon = IconFactory.CreateWindowIcon();
 
-        BuildEqUi();
+        BuildChannelSliders();
+        BuildEqSliders();
+        PopulateDropdowns();
         InitSettingsUi();
+        _uiReady = true;
         InitTrayIcon();
 
         _meterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
@@ -88,7 +96,7 @@ public partial class MainWindow : Window
         Closed += MainWindow_Closed;
 
         RefreshHidAndDiagLight();
-        PollAudio();
+        PollAudio(forceDiscovery: true);
         _ = RefreshDiagnosticsAsync();
 
         if (startMinimized)
@@ -125,7 +133,7 @@ public partial class MainWindow : Window
             int dark = 1;
             DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
         }
-        catch { /* Older Windows versions silently ignore */ }
+        catch { }
     }
 
     private void AttachHotkeyHook()
@@ -166,12 +174,156 @@ public partial class MainWindow : Window
         }
     }
 
+    private void PopulateDropdowns()
+    {
+        CmbSoundProfile.ItemsSource = SoundProfilePreset.BuiltIn.Select(p => p.Name).ToList();
+        CmbReverbPreset.ItemsSource = EqPreset.ReverbPresets.ToList();
+        CmbEqPreset.ItemsSource = EqPreset.BuiltIn.Select(p => p.Name).ToList();
+        CmbBitDepth.ItemsSource = new[] { "16 Bits" };
+        CmbBitDepth.SelectedIndex = 0;
+        CmbSampleRate.ItemsSource = new[] { "48000 Hz" };
+        CmbSampleRate.SelectedIndex = 0;
+    }
+
+    private void BuildChannelSliders()
+    {
+        GridChannels.Children.Clear();
+        for (int i = 0; i < 8; i++)
+        {
+            var col = new Grid();
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(18) });
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(18) });
+
+            var val = new TextBlock
+            {
+                Text = "0",
+                FontSize = 9.5,
+                Foreground = (Brush)FindResource("TextSecondary"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var slider = new Slider
+            {
+                Style = (Style)FindResource("EqVerticalSlider"),
+                Minimum = -6,
+                Maximum = 9,
+                TickFrequency = 0.5,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 2, 0, 2),
+                Tag = i,
+                ToolTip = $"{EqPreset.ChannelLabels[i]} channel gain (-6 to +9 dB)"
+            };
+            slider.ValueChanged += ChannelSlider_ValueChanged;
+            var label = new TextBlock
+            {
+                Text = EqPreset.ChannelLabels[i],
+                FontSize = 10,
+                Foreground = (Brush)FindResource("TextSecondary"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            Grid.SetRow(val, 0);
+            Grid.SetRow(slider, 1);
+            Grid.SetRow(label, 2);
+            col.Children.Add(val);
+            col.Children.Add(slider);
+            col.Children.Add(label);
+
+            _channelSliders[i] = slider;
+            _channelValueLabels[i] = val;
+            GridChannels.Children.Add(col);
+        }
+    }
+
+    private void BuildEqSliders()
+    {
+        GridEqBands.Children.Clear();
+        for (int i = 0; i < 10; i++)
+        {
+            var col = new Grid();
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(18) });
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(18) });
+
+            var valLabel = new TextBlock
+            {
+                Text = "0",
+                FontSize = 9.5,
+                Foreground = (Brush)FindResource("TextPrimary"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var slider = new Slider
+            {
+                Style = (Style)FindResource("EqVerticalSlider"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 2, 0, 2),
+                Tag = i,
+                ToolTip = $"{EqPreset.Frequencies[i]} Hz (-12 to +12 dB)"
+            };
+            slider.ValueChanged += EqSlider_ValueChanged;
+            var freqLabel = new TextBlock
+            {
+                Text = EqPreset.FrequencyLabels[i],
+                FontSize = 9.5,
+                Foreground = (Brush)FindResource("TextSecondary"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            Grid.SetRow(valLabel, 0);
+            Grid.SetRow(slider, 1);
+            Grid.SetRow(freqLabel, 2);
+            col.Children.Add(valLabel);
+            col.Children.Add(slider);
+            col.Children.Add(freqLabel);
+
+            _eqSliders[i] = slider;
+            _eqValueLabels[i] = valLabel;
+            GridEqBands.Children.Add(col);
+        }
+    }
+
     private void InitSettingsUi()
     {
         _suppressUiEvents = true;
+
         ChkMinToTray.IsChecked = _settings.MinimizeToTrayOnClose;
         ChkHotkey.IsChecked = _settings.GlobalMicHotkeyEnabled;
         ChkStartup.IsChecked = _settingsService.IsRunAtStartupEnabled();
+
+        CmbSoundProfile.SelectedItem = SoundProfilePreset.BuiltIn.Any(p => p.Name == _settings.ActiveSoundProfile)
+            ? _settings.ActiveSoundProfile : "Flat";
+        CmbReverbPreset.SelectedItem = EqPreset.ReverbPresets.Contains(_settings.ReverbPreset)
+            ? _settings.ReverbPreset : "Studio";
+        CmbEqPreset.SelectedItem = EqPreset.BuiltIn.Any(p => p.Name == _settings.ActiveEqPreset)
+            ? _settings.ActiveEqPreset : "Flat";
+
+        for (int i = 0; i < 8; i++)
+        {
+            double g = i < _settings.ChannelGainsDb.Length ? Math.Clamp(_settings.ChannelGainsDb[i], -6, 9) : 0;
+            _channelSliders[i].Value = g;
+            _channelValueLabels[i].Text = FormatDbShort(g);
+        }
+
+        ChkSurround.IsChecked = _settings.VirtualSurroundEnabled;
+        ChkBass.IsChecked = _settings.BassBoostEnabled;
+        SliderBass.Value = Math.Clamp(_settings.BassBoostAmount, 0, 100);
+        TxtBassVal.Text = $"{(int)Math.Round(SliderBass.Value)}%";
+
+        ChkComp.IsChecked = _settings.CompressorEnabled;
+        SliderComp.Value = Math.Clamp(_settings.CompressorAmount, 0, 100);
+
+        ChkVoice.IsChecked = _settings.VoiceClarityEnabled;
+        SliderVoice.Value = Math.Clamp(_settings.VoiceClarityAmount, 0, 100);
+        TxtVoiceVal.Text = $"{(int)Math.Round(SliderVoice.Value)}%";
+
+        ChkReverb.IsChecked = _settings.ReverbEnabled;
+        SliderReverb.Value = Math.Clamp(_settings.ReverbAmount, 0, 100);
+        TxtReverbVal.Text = $"{(int)Math.Round(SliderReverb.Value)}%";
+
         ChkEqEnabled.IsChecked = _settings.EqEnabled;
         SliderPreamp.Value = Math.Clamp(_settings.PreampDb, -12, 6);
         TxtPreamp.Text = $"{SliderPreamp.Value:0.0} dB";
@@ -184,9 +336,45 @@ public partial class MainWindow : Window
             _eqValueLabels[i].Text = FormatDbShort(val);
         }
 
-        HighlightPresetButton(_settings.ActiveEqPreset);
-        UpdateEqStatusBanner();
+        ChkNoiseGate.IsChecked = _settings.NoiseGateEnabled;
+        SliderNoiseGate.Value = Math.Clamp(_settings.NoiseGateAmount, 0, 100);
+        TxtNoiseGateVal.Text = $"{(int)Math.Round(SliderNoiseGate.Value)}%";
+
+        ChkPerfectVoice.IsChecked = _settings.PerfectVoiceEnabled;
+        SliderPerfectVoice.Value = Math.Clamp(_settings.PerfectVoiceAmount, 0, 100);
+        TxtPerfectVoiceVal.Text = $"{(int)Math.Round(SliderPerfectVoice.Value)}%";
+
+        UpdateDspCapabilitiesUi();
         _suppressUiEvents = false;
+    }
+
+    private void UpdateDspCapabilitiesUi()
+    {
+        bool apo = _eqService.IsInstalled;
+        string? compVst = _eqService.FindCompressorVst();
+        string? gateVst = _eqService.FindNoiseGateVst();
+
+        if (apo)
+        {
+            TxtEqApoBadge.Text = "DSP: Equalizer APO ready";
+            TxtEqApoBadge.Foreground = (Brush)FindResource("OkBrush");
+            BadgeEqApo.Background = OnlineBgBrush;
+            BadgeEqApo.BorderBrush = OnlineBorderBrush;
+            BtnDownloadEqApo.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            TxtEqApoBadge.Text = "DSP: Install Equalizer APO";
+            TxtEqApoBadge.Foreground = (Brush)FindResource("WarnBrush");
+            BadgeEqApo.Background = OfflineBgBrush;
+            BadgeEqApo.BorderBrush = OfflineBorderBrush;
+            BtnDownloadEqApo.Visibility = Visibility.Visible;
+        }
+
+        TxtCompStatus.Text = compVst is not null ? $"{(int)Math.Round(SliderComp.Value)}%" : "VST2 needed";
+        TxtCompStatus.Foreground = compVst is not null ? (Brush)FindResource("TextSecondary") : (Brush)FindResource("WarnBrush");
+        TxtGateStatus.Text = gateVst is not null ? " · VST2 ready" : " · VST2 needed";
+        TxtGateStatus.Foreground = gateVst is not null ? (Brush)FindResource("OkBrush") : (Brush)FindResource("WarnBrush");
     }
 
     private void InitTrayIcon()
@@ -211,6 +399,7 @@ public partial class MainWindow : Window
         });
         menu.Items.Add(_trayRenderItem);
         menu.Items.Add(_trayMicItem);
+        menu.Items.Add("Channel Mixer", null, (_, _) => Dispatcher.BeginInvoke(() => { RestoreFromTray(); BtnOpenMixer_Click(this, new RoutedEventArgs()); }));
         menu.Items.Add("Set headset as default", null, (_, _) => Dispatcher.BeginInvoke(SetBothDefault));
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Dispatcher.BeginInvoke(ExitApplication));
@@ -255,7 +444,6 @@ public partial class MainWindow : Window
 
         _suppressUiEvents = true;
 
-        // Connection badge (cached frozen brushes, only updated on state change)
         if (_lastConnectedVisual != snap.UsbConnected)
         {
             _lastConnectedVisual = snap.UsbConnected;
@@ -277,24 +465,36 @@ public partial class MainWindow : Window
 
         // Playback
         TxtRenderName.Text = snap.RenderAvailable ? snap.RenderName : "Device disconnected";
-        TxtRenderFormat.Text = snap.RenderAvailable ? $"Format: {snap.RenderFormat}" : "Connect your headset via USB cable";
         SliderRenderVol.IsEnabled = snap.RenderAvailable;
         BtnMuteRender.IsEnabled = snap.RenderAvailable;
-        BtnSetDefaultRender.IsEnabled = snap.RenderAvailable && !snap.RenderIsDefault;
         BadgeRenderDefault.Visibility = snap.RenderIsDefault ? Visibility.Visible : Visibility.Collapsed;
         BtnSetDefaultRender.Visibility = snap.RenderIsDefault ? Visibility.Collapsed : Visibility.Visible;
+        BtnSetDefaultRender.IsEnabled = snap.RenderAvailable && !snap.RenderIsDefault;
 
         if (snap.RenderAvailable)
         {
             int pct = (int)Math.Round(snap.RenderVolume * 100);
             if (!SliderRenderVol.IsMouseCaptureWithin)
                 SliderRenderVol.Value = pct;
-            TxtRenderVol.Text = snap.RenderMuted ? "MUTED" : $"{pct} %";
+            TxtRenderVol.Text = snap.RenderMuted ? "MUTED" : $"{pct}%";
             TxtRenderDb.Text = $"{snap.RenderVolumeDb:0.0} dB";
-            BtnMuteRender.Content = snap.RenderMuted ? "Muted" : "Audio on";
+            BtnMuteRender.Content = snap.RenderMuted ? "Muted" : "On";
             BtnMuteRender.Background = snap.RenderMuted
                 ? (Brush)FindResource("AccentSoftBrush")
                 : (Brush)FindResource("BgCardElevated");
+
+            if (!string.Equals(snap.RenderBitDepth, _lastBitDepth, StringComparison.Ordinal))
+            {
+                _lastBitDepth = snap.RenderBitDepth;
+                CmbBitDepth.ItemsSource = new[] { snap.RenderBitDepth };
+                CmbBitDepth.SelectedIndex = 0;
+            }
+            if (!string.Equals(snap.RenderSampleRate, _lastSampleRate, StringComparison.Ordinal))
+            {
+                _lastSampleRate = snap.RenderSampleRate;
+                CmbSampleRate.ItemsSource = new[] { snap.RenderSampleRate };
+                CmbSampleRate.SelectedIndex = 0;
+            }
         }
         else
         {
@@ -304,22 +504,21 @@ public partial class MainWindow : Window
 
         // Capture
         TxtCaptureName.Text = snap.CaptureAvailable ? snap.CaptureName : "Microphone disconnected";
-        TxtCaptureFormat.Text = snap.CaptureAvailable ? $"Format: {snap.CaptureFormat}" : "—";
         SliderCaptureVol.IsEnabled = snap.CaptureAvailable;
         BtnMuteCapture.IsEnabled = snap.CaptureAvailable;
         ChkMicMonitor.IsEnabled = snap.CaptureAvailable && snap.RenderAvailable;
-        BtnSetDefaultCapture.IsEnabled = snap.CaptureAvailable && !snap.CaptureIsDefault;
         BadgeCaptureDefault.Visibility = snap.CaptureIsDefault ? Visibility.Visible : Visibility.Collapsed;
         BtnSetDefaultCapture.Visibility = snap.CaptureIsDefault ? Visibility.Collapsed : Visibility.Visible;
+        BtnSetDefaultCapture.IsEnabled = snap.CaptureAvailable && !snap.CaptureIsDefault;
 
         if (snap.CaptureAvailable)
         {
             int pct = (int)Math.Round(snap.CaptureVolume * 100);
             if (!SliderCaptureVol.IsMouseCaptureWithin)
                 SliderCaptureVol.Value = pct;
-            TxtCaptureVol.Text = snap.CaptureMuted ? "MUTED" : $"{pct} %";
+            TxtCaptureVol.Text = snap.CaptureMuted ? "MUTED" : $"{pct}%";
             TxtCaptureDb.Text = $"{snap.CaptureVolumeDb:0.0} dB";
-            BtnMuteCapture.Content = snap.CaptureMuted ? "Muted" : "Mic on";
+            BtnMuteCapture.Content = snap.CaptureMuted ? "Muted" : "On";
             BtnMuteCapture.Background = snap.CaptureMuted
                 ? (Brush)FindResource("AccentSoftBrush")
                 : (Brush)FindResource("BgCardElevated");
@@ -344,7 +543,7 @@ public partial class MainWindow : Window
         UpdateMeterBar(MeterRenderR, _smoothR);
         UpdateMeterBar(MeterCapture, _smoothMic);
 
-        // Tray icon sync
+        // Tray sync
         int trayState = !snap.UsbConnected ? 0 : (snap.CaptureMuted ? 2 : 1);
         if (_trayIcon is not null && trayState != _lastTrayState)
         {
@@ -390,6 +589,44 @@ public partial class MainWindow : Window
             : level > 0.68
                 ? (Brush)FindResource("WarnBrush")
                 : (Brush)FindResource("OkBrush");
+    }
+
+    private void SaveAndApplyDsp(bool markCustomProfile = true)
+    {
+        _settings.ChannelGainsDb = _channelSliders.Select(s => s.Value).ToArray();
+        _settings.VirtualSurroundEnabled = ChkSurround.IsChecked == true;
+        _settings.BassBoostEnabled = ChkBass.IsChecked == true;
+        _settings.BassBoostAmount = SliderBass.Value;
+        _settings.CompressorEnabled = ChkComp.IsChecked == true;
+        _settings.CompressorAmount = SliderComp.Value;
+        _settings.VoiceClarityEnabled = ChkVoice.IsChecked == true;
+        _settings.VoiceClarityAmount = SliderVoice.Value;
+        _settings.ReverbEnabled = ChkReverb.IsChecked == true;
+        _settings.ReverbPreset = CmbReverbPreset.SelectedItem as string ?? "Studio";
+        _settings.ReverbAmount = SliderReverb.Value;
+        _settings.EqEnabled = ChkEqEnabled.IsChecked == true;
+        _settings.PreampDb = SliderPreamp.Value;
+        _settings.LastAppliedEqBands = _eqSliders.Select(s => s.Value).ToArray();
+        _settings.NoiseGateEnabled = ChkNoiseGate.IsChecked == true;
+        _settings.NoiseGateAmount = SliderNoiseGate.Value;
+        _settings.PerfectVoiceEnabled = ChkPerfectVoice.IsChecked == true;
+        _settings.PerfectVoiceAmount = SliderPerfectVoice.Value;
+
+        if (markCustomProfile)
+        {
+            _settings.ActiveSoundProfile = "Custom";
+            _suppressUiEvents = true;
+            CmbSoundProfile.SelectedItem = "Custom";
+            _suppressUiEvents = false;
+        }
+
+        _settingsService.Save(_settings);
+
+        // Apply stereo FL/FR balance directly on Core Audio hardware endpoint too (instant even without Equalizer APO).
+        _audioService.SetRenderBalanceDb(_settings.ChannelGainsDb[2], _settings.ChannelGainsDb[5]);
+
+        TxtDspStatus.Text = _eqService.Apply(_settings);
+        UpdateDspCapabilitiesUi();
     }
 
     private void RefreshHidAndDiagLight()
@@ -444,6 +681,16 @@ public partial class MainWindow : Window
             ? (Brush)FindResource("WarnBrush")
             : (Brush)FindResource("OkBrush");
 
+        bool apo = _eqService.IsInstalled;
+        TxtDiagEqApo.Text = apo
+            ? $"Installed ({EqualizerApoService.ConfigDir})"
+            : "Not installed (optional — enables Surround, Bass, Voice, Reverb, EQ & Perfect Voice)";
+        TxtDiagEqApo.Foreground = apo ? (Brush)FindResource("OkBrush") : (Brush)FindResource("TextSecondary");
+
+        string? compVst = _eqService.FindCompressorVst();
+        string? gateVst = _eqService.FindNoiseGateVst();
+        TxtDiagVst.Text = $"Compressor: {(compVst is not null ? System.IO.Path.GetFileName(compVst) : "not found")}  |  Noise Gate: {(gateVst is not null ? System.IO.Path.GetFileName(gateVst) : "not found")}";
+
         var sb = new StringBuilder();
         var runningServices = report.ArmouryServices.Where(s => s.Status == "Running").ToList();
         if (runningServices.Count == 0 && report.ArmouryProcesses.Count == 0)
@@ -453,138 +700,12 @@ public partial class MainWindow : Window
         else
         {
             if (runningServices.Count > 0)
-            {
                 sb.AppendLine("Running services: " + string.Join(", ", runningServices.Select(s => $"{s.Name} ({s.StartType})")));
-            }
             if (report.ArmouryProcesses.Count > 0)
-            {
                 sb.Append("Running processes: " + string.Join(", ", report.ArmouryProcesses));
-            }
         }
         TxtDiagServices.Text = sb.ToString().TrimEnd();
-    }
-
-    private void BuildEqUi()
-    {
-        WrapPresets.Children.Clear();
-        _presetButtons.Clear();
-
-        foreach (var preset in EqPreset.BuiltIn)
-        {
-            var btn = new Button
-            {
-                Content = preset.Name,
-                ToolTip = preset.Description,
-                Style = (Style)FindResource("DarkButton"),
-                Padding = new Thickness(11, 5, 11, 5),
-                Margin = new Thickness(0, 0, 6, 6),
-                Tag = preset
-            };
-            btn.Click += PresetButton_Click;
-            WrapPresets.Children.Add(btn);
-            _presetButtons[preset.Name] = btn;
-        }
-
-        GridEqBands.Children.Clear();
-        for (int i = 0; i < 10; i++)
-        {
-            var col = new Grid();
-            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
-            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
-
-            var valLabel = new TextBlock
-            {
-                Text = "0",
-                FontSize = 11,
-                Foreground = (Brush)FindResource("TextPrimary"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var slider = new Slider
-            {
-                Style = (Style)FindResource("EqVerticalSlider"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 4, 0, 4),
-                Tag = i
-            };
-            slider.ValueChanged += EqSlider_ValueChanged;
-            var freqLabel = new TextBlock
-            {
-                Text = EqPreset.FrequencyLabels[i],
-                FontSize = 11,
-                Foreground = (Brush)FindResource("TextSecondary"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
-            Grid.SetRow(valLabel, 0);
-            Grid.SetRow(slider, 1);
-            Grid.SetRow(freqLabel, 2);
-            col.Children.Add(valLabel);
-            col.Children.Add(slider);
-            col.Children.Add(freqLabel);
-
-            _eqSliders[i] = slider;
-            _eqValueLabels[i] = valLabel;
-            GridEqBands.Children.Add(col);
-        }
-    }
-
-    private void UpdateEqStatusBanner()
-    {
-        bool installed = _eqService.IsInstalled;
-        if (installed)
-        {
-            TxtEqStatus.Text = "Equalizer APO is installed and ready.";
-            TxtEqStatus.Foreground = (Brush)FindResource("OkBrush");
-            BtnDownloadEqApo.Visibility = Visibility.Collapsed;
-            ChkEqEnabled.IsEnabled = true;
-        }
-        else
-        {
-            TxtEqStatus.Text = "Equalizer APO is not installed yet (optional).";
-            TxtEqStatus.Foreground = (Brush)FindResource("TextPrimary");
-            BtnDownloadEqApo.Visibility = Visibility.Visible;
-            ChkEqEnabled.IsEnabled = false;
-        }
-    }
-
-    private void HighlightPresetButton(string activeName)
-    {
-        foreach (var (name, btn) in _presetButtons)
-        {
-            bool active = string.Equals(name, activeName, StringComparison.OrdinalIgnoreCase);
-            btn.Background = active
-                ? (Brush)FindResource("AccentSoftBrush")
-                : (Brush)FindResource("BgCardElevated");
-            btn.BorderBrush = active
-                ? (Brush)FindResource("AccentBrush")
-                : (Brush)FindResource("BorderSubtle");
-        }
-    }
-
-    private void ApplyEqToApo()
-    {
-        var bands = _eqSliders.Select(s => s.Value).ToArray();
-        _settings.PreampDb = SliderPreamp.Value;
-        _settings.LastAppliedEqBands = bands;
-        _settings.EqEnabled = ChkEqEnabled.IsChecked == true;
-        _settingsService.Save(_settings);
-
-        if (_eqService.IsInstalled)
-        {
-            TxtEqApplyMessage.Text = _eqService.Apply(
-                _settings.EqEnabled,
-                _settings.PreampDb,
-                bands,
-                _lastSnapshot?.RenderName,
-                _lastSnapshot?.RenderEndpointId);
-        }
-        else
-        {
-            TxtEqApplyMessage.Text = "Settings saved — install Equalizer APO to activate filters.";
-        }
+        UpdateDspCapabilitiesUi();
     }
 
     private static string FormatDbShort(double val) =>
@@ -593,22 +714,21 @@ public partial class MainWindow : Window
     // Event handlers
     private void NavTab_Checked(object sender, RoutedEventArgs e)
     {
-        if (PanelAudio is null || PanelEq is null || PanelLed is null || PanelDriver is null) return;
+        if (PanelAudio is null || PanelLed is null || PanelDriver is null) return;
         PanelAudio.Visibility = TabAudio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PanelEq.Visibility = TabEq.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelLed.Visibility = TabLed.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelDriver.Visibility = TabDriver.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
 
-        if (TabEq.IsChecked == true) UpdateEqStatusBanner();
         if (TabLed.IsChecked == true) RefreshHidAndDiagLight();
         if (TabDriver.IsChecked == true) _ = RefreshDiagnosticsAsync();
     }
 
     private void SliderRenderVol_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_suppressUiEvents) return;
+        if (!_uiReady || _suppressUiEvents) return;
         _audioService.SetRenderVolume((float)(e.NewValue / 100.0));
-        TxtRenderVol.Text = $"{(int)Math.Round(e.NewValue)} %";
+        _audioService.SetRenderBalanceDb(_settings.ChannelGainsDb[2], _settings.ChannelGainsDb[5]);
+        TxtRenderVol.Text = $"{(int)Math.Round(e.NewValue)}%";
     }
 
     private void BtnMuteRender_Click(object sender, RoutedEventArgs e)
@@ -628,9 +748,9 @@ public partial class MainWindow : Window
 
     private void SliderCaptureVol_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_suppressUiEvents) return;
+        if (!_uiReady || _suppressUiEvents) return;
         _audioService.SetCaptureVolume((float)(e.NewValue / 100.0));
-        TxtCaptureVol.Text = $"{(int)Math.Round(e.NewValue)} %";
+        TxtCaptureVol.Text = $"{(int)Math.Round(e.NewValue)}%";
     }
 
     private void BtnMuteCapture_Click(object sender, RoutedEventArgs e)
@@ -650,7 +770,7 @@ public partial class MainWindow : Window
 
     private void ChkMicMonitor_Changed(object sender, RoutedEventArgs e)
     {
-        if (_suppressUiEvents) return;
+        if (!_uiReady || _suppressUiEvents) return;
         if (ChkMicMonitor.IsChecked == true)
         {
             _micMonitor.MonitorGain = (float)(SliderMonitorGain.Value / 100.0);
@@ -663,24 +783,138 @@ public partial class MainWindow : Window
             }
             else
             {
-                TxtFooter.Text = "Microphone sidetone enabled (low-latency WinMM).";
+                TxtFooter.Text = "Listen to this device enabled (low-latency WinMM).";
             }
         }
         else
         {
             _micMonitor.Stop();
-            TxtFooter.Text = "Microphone sidetone disabled.";
+            TxtFooter.Text = "Listen to this device disabled.";
         }
     }
 
     private void SliderMonitorGain_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
+        if (!_uiReady) return;
         _micMonitor.MonitorGain = (float)(e.NewValue / 100.0);
     }
 
-    private void PresetButton_Click(object sender, RoutedEventArgs e)
+    private void CmbSoundProfile_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is not Button { Tag: EqPreset preset }) return;
+        if (!_uiReady || _suppressUiEvents || CmbSoundProfile.SelectedItem is not string name) return;
+        var profile = SoundProfilePreset.BuiltIn.FirstOrDefault(p => p.Name == name);
+        if (profile is null) return;
+
+        _settings.ActiveSoundProfile = profile.Name;
+        if (profile.Name != "Custom")
+        {
+            _suppressUiEvents = true;
+            ChkSurround.IsChecked = profile.VirtualSurround;
+            ChkBass.IsChecked = profile.BassBoost;
+            SliderBass.Value = profile.BassBoostAmount;
+            TxtBassVal.Text = $"{(int)Math.Round(profile.BassBoostAmount)}%";
+            ChkComp.IsChecked = profile.Compressor;
+            SliderComp.Value = profile.CompressorAmount;
+            ChkVoice.IsChecked = profile.VoiceClarity;
+            SliderVoice.Value = profile.VoiceClarityAmount;
+            TxtVoiceVal.Text = $"{(int)Math.Round(profile.VoiceClarityAmount)}%";
+            ChkReverb.IsChecked = profile.Reverb;
+            CmbReverbPreset.SelectedItem = profile.ReverbPreset;
+            SliderReverb.Value = profile.ReverbAmount;
+            TxtReverbVal.Text = $"{(int)Math.Round(profile.ReverbAmount)}%";
+
+            var eq = EqPreset.BuiltIn.FirstOrDefault(x => x.Name == profile.EqPresetName) ?? EqPreset.BuiltIn[0];
+            ChkEqEnabled.IsChecked = profile.EqPresetName != "Flat";
+            CmbEqPreset.SelectedItem = eq.Name;
+            _settings.ActiveEqPreset = eq.Name;
+            SliderPreamp.Value = eq.PreampDb;
+            TxtPreamp.Text = $"{eq.PreampDb:0.0} dB";
+            for (int i = 0; i < 10; i++)
+            {
+                _eqSliders[i].Value = eq.GainsDb[i];
+                _eqValueLabels[i].Text = FormatDbShort(eq.GainsDb[i]);
+            }
+            _suppressUiEvents = false;
+        }
+        SaveAndApplyDsp(markCustomProfile: false);
+    }
+
+    private void BtnResetAll_Click(object sender, RoutedEventArgs e)
+    {
+        _suppressUiEvents = true;
+        for (int i = 0; i < 8; i++)
+        {
+            _channelSliders[i].Value = 0;
+            _channelValueLabels[i].Text = "0";
+        }
+        ChkNoiseGate.IsChecked = false;
+        ChkPerfectVoice.IsChecked = false;
+        CmbSoundProfile.SelectedItem = "Flat";
+        ChkSurround.IsChecked = false;
+        ChkBass.IsChecked = false;
+        SliderBass.Value = 50;
+        TxtBassVal.Text = "50%";
+        ChkComp.IsChecked = false;
+        SliderComp.Value = 50;
+        ChkVoice.IsChecked = false;
+        SliderVoice.Value = 50;
+        TxtVoiceVal.Text = "50%";
+        ChkReverb.IsChecked = false;
+        CmbReverbPreset.SelectedItem = "Studio";
+        SliderReverb.Value = 35;
+        TxtReverbVal.Text = "35%";
+        ChkEqEnabled.IsChecked = false;
+        CmbEqPreset.SelectedItem = "Flat";
+        SliderPreamp.Value = 0;
+        TxtPreamp.Text = "0.0 dB";
+        for (int i = 0; i < 10; i++)
+        {
+            _eqSliders[i].Value = 0;
+            _eqValueLabels[i].Text = "0";
+        }
+        _settings.ActiveSoundProfile = "Flat";
+        _settings.ActiveEqPreset = "Flat";
+        _suppressUiEvents = false;
+        SaveAndApplyDsp(markCustomProfile: false);
+    }
+
+    private void ChannelSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_uiReady || _suppressUiEvents) return;
+        if (sender is Slider { Tag: int idx })
+            _channelValueLabels[idx].Text = FormatDbShort(e.NewValue);
+        SaveAndApplyDsp();
+    }
+
+    private void DspControl_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_uiReady || _suppressUiEvents) return;
+        SaveAndApplyDsp();
+    }
+
+    private void DspSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_uiReady || _suppressUiEvents) return;
+        TxtBassVal.Text = $"{(int)Math.Round(SliderBass.Value)}%";
+        TxtVoiceVal.Text = $"{(int)Math.Round(SliderVoice.Value)}%";
+        TxtReverbVal.Text = $"{(int)Math.Round(SliderReverb.Value)}%";
+        TxtNoiseGateVal.Text = $"{(int)Math.Round(SliderNoiseGate.Value)}%";
+        TxtPerfectVoiceVal.Text = $"{(int)Math.Round(SliderPerfectVoice.Value)}%";
+        SaveAndApplyDsp();
+    }
+
+    private void CmbReverbPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady || _suppressUiEvents) return;
+        SaveAndApplyDsp();
+    }
+
+    private void CmbEqPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_uiReady || _suppressUiEvents || CmbEqPreset.SelectedItem is not string name) return;
+        var preset = EqPreset.BuiltIn.FirstOrDefault(p => p.Name == name);
+        if (preset is null) return;
+
         _suppressUiEvents = true;
         double[] gains = preset.Name == "Custom" ? _settings.CustomEqBands : preset.GainsDb;
         SliderPreamp.Value = preset.PreampDb;
@@ -692,35 +926,48 @@ public partial class MainWindow : Window
             _eqValueLabels[i].Text = FormatDbShort(val);
         }
         _settings.ActiveEqPreset = preset.Name;
-        HighlightPresetButton(preset.Name);
         _suppressUiEvents = false;
-        ApplyEqToApo();
+        SaveAndApplyDsp();
     }
 
     private void EqSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_suppressUiEvents) return;
+        if (!_uiReady || _suppressUiEvents) return;
         TxtPreamp.Text = $"{SliderPreamp.Value:0.0} dB";
         if (sender is Slider { Tag: int idx })
         {
             _eqValueLabels[idx].Text = FormatDbShort(e.NewValue);
             _settings.CustomEqBands = _eqSliders.Select(s => s.Value).ToArray();
             _settings.ActiveEqPreset = "Custom";
-            HighlightPresetButton("Custom");
+            _suppressUiEvents = true;
+            CmbEqPreset.SelectedItem = "Custom";
+            _suppressUiEvents = false;
         }
-        ApplyEqToApo();
+        SaveAndApplyDsp();
     }
 
-    private void ChkEqEnabled_Changed(object sender, RoutedEventArgs e)
+    private void BtnPlayDemo_Click(object sender, RoutedEventArgs e)
     {
-        if (_suppressUiEvents) return;
-        ApplyEqToApo();
+        if (_spatialDemo.IsPlaying)
+        {
+            _spatialDemo.Stop();
+            BtnPlayDemo.Content = "▶  Test sound";
+            return;
+        }
+        BtnPlayDemo.Content = "■  Stop test";
+        _spatialDemo.PlayOrStop(() => Dispatcher.BeginInvoke(() => BtnPlayDemo.Content = "▶  Test sound"));
     }
 
-    private void BtnResetEq_Click(object sender, RoutedEventArgs e)
+    private void BtnOpenMixer_Click(object sender, RoutedEventArgs e)
     {
-        if (_presetButtons.TryGetValue("Flat", out var flatBtn))
-            PresetButton_Click(flatBtn, e);
+        var mixer = new ChannelMixerWindow(_audioService) { Owner = this };
+        mixer.Show();
+    }
+
+    private void BadgeEqApo_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (!_eqService.IsInstalled)
+            OpenUrl("https://sourceforge.net/projects/equalizerapo/");
     }
 
     private void BtnDownloadEqApo_Click(object sender, RoutedEventArgs e) =>
@@ -752,6 +999,7 @@ public partial class MainWindow : Window
         sb.AppendLine($"Savitech APO: {r.SavitechApoInfo}");
         sb.AppendLine($"ForteMedia APO: {r.ForteMediaApoInfo}");
         sb.AppendLine($"ROGAUDIOHID: {r.RogAudioHidInfo}");
+        sb.AppendLine($"Equalizer APO: {_eqService.IsInstalled}");
         sb.AppendLine($"HID (MI_03): Found={_cachedHid.Found}, Mfg={_cachedHid.Manufacturer}, UsagePage=0x{_cachedHid.UsagePage:X4}, In={_cachedHid.InputLength}B, Out={_cachedHid.OutputLength}B");
         sb.AppendLine("Running Armoury services: " + string.Join(", ", r.ArmouryServices.Where(s => s.Status == "Running").Select(s => s.Name)));
         sb.AppendLine("Running Armoury processes: " + string.Join(", ", r.ArmouryProcesses));
@@ -761,7 +1009,7 @@ public partial class MainWindow : Window
 
     private void Setting_Changed(object sender, RoutedEventArgs e)
     {
-        if (_suppressUiEvents) return;
+        if (!_uiReady || _suppressUiEvents) return;
         _settings.MinimizeToTrayOnClose = ChkMinToTray.IsChecked == true;
         _settings.GlobalMicHotkeyEnabled = ChkHotkey.IsChecked == true;
         _settingsService.Save(_settings);
@@ -770,7 +1018,7 @@ public partial class MainWindow : Window
 
     private void ChkStartup_Changed(object sender, RoutedEventArgs e)
     {
-        if (_suppressUiEvents) return;
+        if (!_uiReady || _suppressUiEvents) return;
         _settingsService.SetRunAtStartup(ChkStartup.IsChecked == true);
     }
 
@@ -789,6 +1037,7 @@ public partial class MainWindow : Window
     {
         _meterTimer.Stop();
         _hidTimer.Stop();
+        _spatialDemo.Dispose();
         _micMonitor.Dispose();
         _audioService.Dispose();
 
@@ -813,13 +1062,13 @@ public partial class MainWindow : Window
     private static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch { /* ignore */ }
+        catch { }
     }
 
     private static void StartProcess(string file, string args)
     {
         try { Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = true }); }
-        catch { /* ignore */ }
+        catch { }
     }
 
     [DllImport("dwmapi.dll")]

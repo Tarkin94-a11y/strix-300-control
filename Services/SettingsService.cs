@@ -40,6 +40,8 @@ public sealed class SettingsService
                         settings.CustomEqBands = new double[10];
                     if (settings.LastAppliedEqBands is not { Length: 10 })
                         settings.LastAppliedEqBands = new double[10];
+                    if (settings.ChannelGainsDb is not { Length: 8 })
+                        settings.ChannelGainsDb = new double[8];
                     return settings;
                 }
             }

@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.1-e62846" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-e62846" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
   <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
@@ -36,13 +36,13 @@
   <a href="https://paypal.me/Tarkin94"><img alt="PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white" /></a>
 </p>
 
-**[New in v1.0.1 · Full English UI, tray menu, presets &amp; diagnostics](CHANGELOG.md)**
+**[New in v1.1.0 · Full Sound Optimization suite, 8-ch gains, Virtual Surround test, Convolution Reverb, Per-App Channel Mixer &amp; Mic DSP](CHANGELOG.md)**
 
-Single-file native Windows executable (`289 KB`, zero external NuGet packages, zero background services). Controls your **ROG Strix Fusion 300** directly through Windows' built-in `usbaudio` and Core Audio APIs — replacing Armoury Crate for daily headset use without touching system drivers or services. [Release notes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Removal](docs/UNINSTALL.md)
+Single-file native Windows executable (`335 KB`, zero external NuGet packages, zero background services). Controls your **ROG Strix Fusion 300** directly through Windows' built-in `usbaudio` and Core Audio APIs — replacing Armoury Crate for daily headset use without touching system drivers or services. [Release notes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Removal](docs/UNINSTALL.md)
 
 The portable EXE is unsigned. Keep Windows protections enabled and verify the SHA-256 checksum attached to the release.
 
-**[Download v1.0.1 for Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.0.1)** · [Build from source](#build-from-source) · [Screenshot](#screenshot)
+**[Download v1.1.0 for Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.1.0)** · [Build from source](#build-from-source) · [Screenshot](#screenshot)
 
 ## Why No ASUS Driver Is Needed
 
@@ -52,19 +52,24 @@ Armoury Crate only layers software DSP on top (`SAVITECH LHDC-X ASUS USB APO`, `
 
 ## Features
 
-- **Automatic headset detection (`VID_0B05&PID_1859`)** — live *Connected / Disconnected* badge, active audio format readout (`16-bit / 48 kHz / Stereo`), and hot-plug detection.
-- **Playback control (`ROG Strix HS`)** — smooth volume slider with dB readout, mute toggle, stereo L/R peak VU meters, one-click *Set as Default Device* (Console, Multimedia, Communications), and shortcuts to Windows Sonic / Sound settings.
-- **Microphone control** — volume slider with dB readout, mute toggle, live input VU meter, one-click default recording device switch, and an optional low-latency WinMM **sidetone / mic test** monitor (off by default).
-- **10-band graphic EQ (optional Equalizer APO integration)** — built-in presets (*Flat, Gaming, FPS, Music, Movie, Communication, Bass Boost, Custom*), preamp slider, and automatic isolated config (`strix300_eq.txt` scoped via `Stage: post-mix` + `Device: ROG Strix HS`).
-- **Read-only HID inspector (`MI_03`)** — shows manufacturer, product string, usage page/usage, and report lengths without transmitting unverified raw bytes to firmware. *(Direct red earcup LED toggling — Static / Breathing / Off — is intentionally omitted until verified via USB capture.)*
-- **Read-only Armoury Crate diagnostics** — inspects attached drivers/APOs and running ASUS services/processes with a one-click clipboard report and link to the official ASUS Uninstall Tool. Never deletes files or modifies system services.
-- **System tray & global hotkey** — dynamic tray icon (connected / mic muted / disconnected), right-click quick actions, minimize-to-tray, optional Windows startup (`HKCU\...\Run`), and passive `Ctrl+Alt+M` mic mute hotkey.
+- **Device Settings (two-column layout)** — live *Connected / Disconnected* badge, playback & recording default device switches, volume sliders with dB readout, mute toggles, stereo L/R and mic VU peak meters, **Bit Depth / Sample Rate** readout (`16 Bits` / `48000 Hz`), **Listen to this device** (low-latency WinMM sidetone + gain slider), and shortcuts to Windows Sonic & Sound properties.
+- **Per-app Channel Mixer** — built-in popup window listing active audio sessions routed to `ROG Strix HS` with individual volume sliders and mute toggles.
+- **Sound Optimization profiles** — *Flat, FPS, Gaming, Racing, RPG, Movie, Music, Communication, Custom* + one-click *Reset*.
+- **Channel Volume (`SL, RL, FL, FC, Sub, FR, RR, SR`, `-6` to `+9 dB`)** — per-channel gain sliders (`FL`/`FR` also adjust real Core Audio stereo balance immediately; all 8 channels apply via Equalizer APO).
+- **Virtual Surround Sound + Spatial Test** — mid-side soundstage widening via Equalizer APO plus a synthesized Left → Center → Right **Test sound** button (complements the headset's physical `7.1` earcup button).
+- **Bass Boost & Voice Clarity** — real low-shelf bass boost and speech-presence filters via Equalizer APO with automatic headroom preamp.
+- **Algorithmic Convolution Reverb** — room presets (*Studio, Theater, Concert Hall, Stadium, Room, Cathedral*) + mix slider generating tiny normalized 48 kHz IR WAV files for Equalizer APO's native convolution engine.
+- **10-band graphic EQ** — *Flat, Default, Gaming, FPS (Footsteps), Music, Movie, Voice, Bass Boost, Custom* + preamp + `32–16K` sliders scoped strictly to `Stage: post-mix` / `Device: ROG Strix HS`.
+- **Microphone DSP (`Stage: capture`)** — **Perfect Voice** (rumble high-pass + mud cut + vocal presence + air shelf) via Equalizer APO.
+- **Optional VST2 plugins (honest dynamic effects)** — Equalizer APO has no built-in dynamic compressor or noise gate, so **Compressor** and **Noise Gate** automatically activate if you place a compatible VST2 DLL (`reacomp-standalone.dll`, `LoudMax64.dll`, `reagate-standalone.dll`, or `rnnoise_stereo.dll`) into `C:\Program Files\EqualizerAPO\VSTPlugins\` or `%APPDATA%\Strix300Control\vst\`. Otherwise they clearly show `VST2 needed`.
+- **Read-only HID inspector (`MI_03`) & Armoury Crate diagnostics** — inspects hardware descriptors, drivers/APOs, Equalizer APO/VST2 status, and running ASUS services/processes without modifying the system or sending unverified bytes to firmware.
+- **System tray & global hotkey** — dynamic tray icon, quick *Channel Mixer* menu item, minimize-to-tray, optional Windows startup (`HKCU\...\Run`), and passive `Ctrl+Alt+M` mic mute hotkey.
 
 ## Screenshot
 
 <p align="center">
-  <a href="assets/screenshots/v1.0/audio.png">
-    <img src="assets/screenshots/v1.0/audio.png" alt="Strix 300 Control main window" width="760" />
+  <a href="assets/screenshots/v1.1/audio.png">
+    <img src="assets/screenshots/v1.1/audio.png" alt="Strix 300 Control v1.1.0 main window" width="900" />
   </a>
 </p>
 

@@ -2,6 +2,28 @@
 
 All notable changes to **Strix 300 Control** are documented in this file.
 
+## v1.1.0 — 2026-12-28
+
+Major feature release bringing full Armoury Crate-style *Device Settings* and *Sound Optimization* controls in a clean two-column dark UI — with zero Armoury Crate bloat.
+
+### Added
+- **Two-column Audio layout** (*Device Settings* + *Sound Optimization*) with custom dark ComboBoxes and compact ON/OFF switches.
+- **Per-app Channel Mixer window** (`ChannelMixerWindow`) powered by `IAudioSessionManager2` / `ISimpleAudioVolume` (also accessible from the tray menu).
+- **Bit Depth & Sample Rate display dropdowns** reflecting the verified USB hardware format (`16 Bits` / `48000 Hz`).
+- **Sound Optimization profiles** (*Flat, FPS, Gaming, Racing, RPG, Movie, Music, Communication, Custom*) + **Reset** button.
+- **8-channel volume sliders** (`SL, RL, FL, FC, Sub, FR, RR, SR`, `-6` to `+9 dB`) with direct Core Audio stereo balance for `FL`/`FR` and full multi-channel gains via Equalizer APO.
+- **Virtual Surround Sound + Test sound** (`SpatialDemoService`) — mid-side widening via Equalizer APO and synthesized Left → Center → Right spatial test tone.
+- **Bass Boost & Voice Clarity** vertical sliders + ON/OFF toggles (low-shelf and speech-presence filters with automatic preamp headroom).
+- **Algorithmic Convolution Reverb** (`ImpulseResponseGenerator`) — *Studio, Theater, Concert Hall, Stadium, Room, Cathedral* room presets generating normalized 48 kHz stereo IR WAV files for Equalizer APO.
+- **Microphone DSP (`Stage: capture`)** — **Perfect Voice** (high-pass + mud cut + speech presence + air shelf).
+- **Optional VST2 plugin detection** for **Compressor** (`reacomp-standalone.dll`, `LoudMax64.dll`, etc.) and **Noise Gate** (`reagate-standalone.dll`, `rnnoise_stereo.dll`) — honestly displays `VST2 needed` when absent.
+- **Driver & Settings tab** now reports Equalizer APO and detected VST2 plugin status.
+- Updated screenshot: `assets/screenshots/v1.1/audio.png`.
+
+### Fixed
+- Guarded XAML control event handlers with `_uiReady` to prevent initialization-order events from firing before controls are constructed.
+- Removed redundant `IsSystemSoundsSession()` call during audio session enumeration.
+
 ## v1.0.1 — 2026-12-28
 
 ### Changed
