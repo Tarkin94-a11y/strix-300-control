@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img alt="Verze" src="https://img.shields.io/badge/version-1.0.0-e62846" />
+  <img alt="Verze" src="https://img.shields.io/badge/version-1.0.1-e62846" />
   <img alt="Platforma" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
   <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
@@ -29,7 +29,7 @@
   <a href="https://paypal.me/Tarkin94"><img alt="PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white" /></a>
 </p>
 
-**[Stáhnout v1.0.0 pro Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.0.0)** · [Sestavení ze zdrojového kódu](#sestavení-ze-zdrojového-kódu)
+**[Stáhnout v1.0.1 pro Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.0.1)** · [Sestavení ze zdrojového kódu](#sestavení-ze-zdrojového-kódu)
 
 ## Proč není potřeba ovladač z Armoury Crate
 
@@ -42,7 +42,7 @@ Armoury Crate nad standardní ovladač přidává jen softwarové APO efekty (`S
 - **Automatická detekce sluchátek (`VID_0B05&PID_1859`)** — živý stav *Připojeno / Odpojeno*, aktuální formát a hot-plug detekce.
 - **Přehrávání (`ROG Strix HS`)** — posuvník hlasitosti s dB, ztlumení, L/R peak VU metry, přepnutí na výchozí zařízení jedním klikem a zkratky do Windows Sonic / vlastností zvuku.
 - **Mikrofon** — úroveň s dB, ztlumení, živý vstupní VU metr, přepnutí výchozího vstupu a volitelný **odposlech (test mikrofonu)** přes WinMM (ve výchozím stavu vypnutý).
-- **10pásmový EQ (volitelně přes Equalizer APO)** — presety (*Flat, Hry, FPS (kroky), Hudba, Film, Komunikace, Bass Boost, Vlastní*) a preamp. Filtr je omezen přes `Stage: post-mix` a `Device: ROG Strix HS`, takže nemění mikrofon ani jiná zařízení.
+- **10pásmový EQ (volitelně přes Equalizer APO)** — presety (*Flat, Gaming, FPS (Footsteps), Music, Movie, Voice, Bass Boost, Custom*) a preamp. Filtr je omezen přes `Stage: post-mix` a `Device: ROG Strix HS`, takže nemění mikrofon ani jiná zařízení.
 - **LED & HID (`MI_03`)** — pouze pro čtení zobrazuje parametry řadiče (`UsagePage 0x000C`, `16 B In / 16 B Out`). Do firmwaru se záměrně neposílají neověřené bajty pro LED (Statická / Dýchání / Vypnuto lze bezpečně doplnit po zachycení USB paketu).
 - **Diagnostika ovladačů (pouze pro čtení)** — vypisuje připojené ovladače, APO a běžící služby/procesy Armoury Crate s možností zkopírovat report a odkazem na oficiální *Armoury Crate Uninstall Tool*. Sama nic nemaže ani nemění.
 - **Systémová lišta & zkratka** — ikona měnící se podle stavu (připojeno / ztlumený mikrofon / odpojeno), globální zkratka `Ctrl + Alt + M` pro ztlumení mikrofonu a volitelné spouštění po startu Windows.
@@ -67,7 +67,9 @@ Výsledné single-file EXE a kontrolní součet najdeš v `dist\Strix300Control.
 
 ## Poznámka k podpisu
 
-Přenosný soubor `Strix300Control.exe` není digitálně podepsaný. Před spuštěním ověř SHA-256 hash z přílohy vydání na GitHubu — podrobnosti v [CODE_SIGNING.md](CODE_SIGNING.md). Odstranění aplikace a dat najdeš v [docs/UNINSTALL.md](docs/UNINSTALL.md).
+Přenosný soubor `Strix300Control.exe` není digitálně podepsaný. *(Od verze `v1.0.1` je uživatelské rozhraní aplikace kompletně v angličtině.)*
+
+Před spuštěním ověř SHA-256 hash z přílohy vydání na GitHubu — podrobnosti v [CODE_SIGNING.md](CODE_SIGNING.md). Odstranění aplikace a dat najdeš v [docs/UNINSTALL.md](docs/UNINSTALL.md).
 
 ## Licence
 

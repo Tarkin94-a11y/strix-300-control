@@ -1,6 +1,6 @@
 # Code Signing Policy
 
-The `v1.0.0` release of **Strix 300 Control** (`Strix300Control.exe`) is **not Authenticode-signed**.
+Release builds of **Strix 300 Control** (`Strix300Control.exe`, currently `v1.0.1`) are **not Authenticode-signed**.
 
 Because every unsigned release generates a new file hash without prior Microsoft SmartScreen reputation, Windows may display *"Windows protected your PC"*.
 

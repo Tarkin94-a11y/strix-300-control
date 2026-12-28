@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-e62846" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.1-e62846" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
   <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
@@ -36,13 +36,13 @@
   <a href="https://paypal.me/Tarkin94"><img alt="PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white" /></a>
 </p>
 
-**[New in v1.0.0 · Initial release for ROG Strix Fusion 300 (`VID_0B05&PID_1859`)](CHANGELOG.md)**
+**[New in v1.0.1 · Full English UI, tray menu, presets &amp; diagnostics](CHANGELOG.md)**
 
 Single-file native Windows executable (`289 KB`, zero external NuGet packages, zero background services). Controls your **ROG Strix Fusion 300** directly through Windows' built-in `usbaudio` and Core Audio APIs — replacing Armoury Crate for daily headset use without touching system drivers or services. [Release notes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Removal](docs/UNINSTALL.md)
 
 The portable EXE is unsigned. Keep Windows protections enabled and verify the SHA-256 checksum attached to the release.
 
-**[Download v1.0.0 for Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.0.0)** · [Build from source](#build-from-source) · [Screenshot](#screenshot)
+**[Download v1.0.1 for Windows x64](https://github.com/Tarkin94-a11y/strix-300-control/releases/tag/v1.0.1)** · [Build from source](#build-from-source) · [Screenshot](#screenshot)
 
 ## Why No ASUS Driver Is Needed
 

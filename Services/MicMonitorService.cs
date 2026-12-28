@@ -60,7 +60,7 @@ public sealed class MicMonitorService : IDisposable
                 uint rOut = waveOutOpen(out _hWaveOut, (uint)outDev, ref fmt, _outCallback, IntPtr.Zero, CallbackFunction);
                 if (rOut != 0)
                 {
-                    error = $"Nelze otevřít výstup pro odposlech (WinMM {rOut}).";
+                    error = $"Failed to open output device for monitoring (WinMM {rOut}).";
                     CleanupLocked();
                     return false;
                 }
@@ -68,7 +68,7 @@ public sealed class MicMonitorService : IDisposable
                 uint rIn = waveInOpen(out _hWaveIn, (uint)inDev, ref fmt, _inCallback, IntPtr.Zero, CallbackFunction);
                 if (rIn != 0)
                 {
-                    error = $"Nelze otevřít mikrofon pro odposlech (WinMM {rIn}).";
+                    error = $"Failed to open microphone for monitoring (WinMM {rIn}).";
                     CleanupLocked();
                     return false;
                 }

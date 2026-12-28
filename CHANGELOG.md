@@ -2,6 +2,13 @@
 
 All notable changes to **Strix 300 Control** are documented in this file.
 
+## v1.0.1 — 2026-12-28
+
+### Changed
+- **Full English localization** — translated the entire UI, navigation tabs, playback/microphone cards, tray context menu, EQ presets (*Flat, Gaming, FPS (Footsteps), Music, Movie, Voice, Bass Boost, Custom*), Equalizer APO output comments, error/status messages, clipboard diagnostics report, and package description into English.
+- Updated `assets/screenshots/v1.0/audio.png` with the English main window capture.
+- Added automatic preset name migration from legacy Czech preset names saved in `settings.json`.
+
 ## v1.0.0 — 2026-12-28
 
 Initial public release — lightweight native Windows 10/11 x64 tray replacement for ASUS Armoury Crate on **ROG Strix Fusion 300** (`USB\VID_0B05&PID_1859`).

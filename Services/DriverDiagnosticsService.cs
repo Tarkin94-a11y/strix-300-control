@@ -70,7 +70,7 @@ public sealed class DriverDiagnosticsService
         catch { /* ignore */ }
 
         bool hidInf = false;
-        string hidInfo = "Není nainstalován (používá se čistý Windows HID).";
+        string hidInfo = "Not installed (using native Windows HID).";
         try
         {
             using var mi03 = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\USB\VID_0B05&PID_1859&MI_03");
@@ -89,7 +89,7 @@ public sealed class DriverDiagnosticsService
                         if (prov.Contains("ASUS", StringComparison.OrdinalIgnoreCase))
                         {
                             hidInf = true;
-                            hidInfo = $"{inf} ({ver}) — ASUS wrapper nad input.inf s ArmouryLiveUpdate.exe.";
+                            hidInfo = $"{inf} ({ver}) — ASUS wrapper over input.inf with ArmouryLiveUpdate.exe.";
                         }
                         else
                         {
@@ -103,22 +103,22 @@ public sealed class DriverDiagnosticsService
         catch { /* ignore */ }
 
         bool savitech = false;
-        string savitechInfo = "Nepřítomen.";
+        string savitechInfo = "Not present.";
         string savitechDll = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\drivers\LhdcXAsusUsbApo.dll");
         if (File.Exists(savitechDll))
         {
             var fi = new FileInfo(savitechDll);
             savitech = true;
-            savitechInfo = $"LhdcXAsusUsbApo.dll ({fi.Length / (1024.0 * 1024.0):0.0} MB) — softwarový APO efekt od ASUS/Savitech.";
+            savitechInfo = $"LhdcXAsusUsbApo.dll ({fi.Length / (1024.0 * 1024.0):0.0} MB) — ASUS/Savitech software APO effect.";
         }
 
         bool fortemedia = false;
-        string fortemediaInfo = "Nepřítomen.";
+        string fortemediaInfo = "Not present.";
         string fmDat = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\drivers\SAMSfpu_0B051859.dat");
         if (File.Exists(fmDat))
         {
             fortemedia = true;
-            fortemediaInfo = "SAMSfpu_0B051859.dat / FMUSBAPO — softwarové potlačení šumu mikrofonu.";
+            fortemediaInfo = "SAMSfpu_0B051859.dat / FMUSBAPO — software mic noise cancellation.";
         }
 
         var services = QueryWatchedServices();
@@ -173,15 +173,15 @@ public sealed class DriverDiagnosticsService
                 if (svc == IntPtr.Zero) continue;
                 try
                 {
-                    string statusText = "Neznámý";
+                    string statusText = "Unknown";
                     if (QueryServiceStatus(svc, out var st))
                     {
                         statusText = st.CurrentState switch
                         {
-                            4 => "Běží",
-                            1 => "Zastavena",
-                            2 => "Spouští se",
-                            3 => "Zastavuje se",
+                            4 => "Running",
+                            1 => "Stopped",
+                            2 => "Starting",
+                            3 => "Stopping",
                             _ => st.CurrentState.ToString()
                         };
                     }
@@ -197,8 +197,8 @@ public sealed class DriverDiagnosticsService
                             startType = rk.GetValue("Start") is int stVal ? stVal switch
                             {
                                 2 => "Auto",
-                                3 => "Ručně",
-                                4 => "Zakázána",
+                                3 => "Manual",
+                                4 => "Disabled",
                                 _ => stVal.ToString()
                             } : "—";
                         }

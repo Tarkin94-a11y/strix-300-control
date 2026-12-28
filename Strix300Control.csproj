@@ -10,9 +10,9 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>Strix300Control</AssemblyName>
     <RootNamespace>Strix300Control</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>Strix 300 Control</Product>
-    <Description>Lehká náhrada Armoury Crate pro sluchátka ASUS ROG Strix Fusion 300</Description>
+    <Description>Lightweight native Armoury Crate replacement for ASUS ROG Strix Fusion 300 headsets</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\strix_300.ico</ApplicationIcon>
     <Platforms>x64</Platforms>

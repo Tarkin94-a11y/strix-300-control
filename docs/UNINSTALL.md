@@ -3,8 +3,8 @@
 **Strix 300 Control** is portable and does not install drivers, Windows services, or Program Files entries.
 
 ## Steps to remove completely
-1. Right-click the tray icon and select **Ukončit** (Exit).
-2. If you enabled autostart, turn off *Spouštět automaticky po startu Windows* before exiting, or delete the value:
+1. Right-click the tray icon and select **Exit**.
+2. If you enabled autostart, turn off *Launch automatically on Windows startup (minimized)* before exiting, or delete the value:
    ```powershell
    Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Strix300Control' -ErrorAction SilentlyContinue
    ```

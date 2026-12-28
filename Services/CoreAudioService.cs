@@ -443,7 +443,7 @@ public sealed class CoreAudioService : IDisposable
                 2 => "Stereo",
                 6 => "5.1",
                 8 => "7.1",
-                _ => $"{channels} kan."
+                _ => $"{channels} ch"
             };
             return $"{bits}-bit / {sampleRate / 1000.0:0.#} kHz / {chLabel}";
         }

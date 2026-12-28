@@ -19,14 +19,14 @@ public sealed record EqPreset(string Name, string Description, double PreampDb, 
 
     public static readonly IReadOnlyList<EqPreset> BuiltIn =
     [
-        new("Flat", "Neutrální bez úprav", 0.0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-        new("Hry", "Plnější basy a čisté detaily", -2.5, [3.0, 2.5, 1.0, 0, 0, 1.0, 2.0, 2.5, 2.0, 1.0]),
-        new("FPS (kroky)", "Zvýrazněné kroky a střely, méně dunění", -3.0, [-3.0, -2.5, -1.0, 0.5, 1.5, 2.5, 4.0, 4.5, 2.5, 0.5]),
-        new("Hudba", "Vyvážený tvar do V pro hudbu", -3.0, [3.5, 3.0, 1.5, 0, -0.5, 0, 1.5, 2.5, 3.0, 2.5]),
-        new("Film", "Silný sub-bas a srozumitelné dialogy", -3.5, [4.5, 4.0, 2.0, 0.5, 1.5, 2.0, 1.5, 1.0, 1.5, 1.0]),
-        new("Komunikace", "Čistý hlas na Discord / hovory", -2.0, [-5.0, -4.0, -2.0, 1.0, 3.0, 3.5, 3.0, 1.5, -1.0, -2.0]),
-        new("Bass Boost", "Výrazné hloubky bez zkreslení", -5.5, [6.0, 5.5, 4.0, 2.0, 0.5, 0, 0, 0, 0.5, 0.5]),
-        new("Vlastní", "Uživatelská křivka", 0.0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        new("Flat", "Neutral, no adjustments", 0.0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        new("Gaming", "Fuller bass and crisp details", -2.5, [3.0, 2.5, 1.0, 0, 0, 1.0, 2.0, 2.5, 2.0, 1.0]),
+        new("FPS (Footsteps)", "Boosted footsteps and cues, reduced rumble", -3.0, [-3.0, -2.5, -1.0, 0.5, 1.5, 2.5, 4.0, 4.5, 2.5, 0.5]),
+        new("Music", "Balanced V-shape tuning for music", -3.0, [3.5, 3.0, 1.5, 0, -0.5, 0, 1.5, 2.5, 3.0, 2.5]),
+        new("Movie", "Deep sub-bass and clear dialogue", -3.5, [4.5, 4.0, 2.0, 0.5, 1.5, 2.0, 1.5, 1.0, 1.5, 1.0]),
+        new("Voice", "Clear speech for Discord and calls", -2.0, [-5.0, -4.0, -2.0, 1.0, 3.0, 3.5, 3.0, 1.5, -1.0, -2.0]),
+        new("Bass Boost", "Strong low end without clipping", -5.5, [6.0, 5.5, 4.0, 2.0, 0.5, 0, 0, 0, 0.5, 0.5]),
+        new("Custom", "User-defined curve", 0.0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
     ];
 }
 

@@ -27,24 +27,24 @@
                 <Border Width="4" Height="30" CornerRadius="2" Background="{StaticResource AccentBrush}" Margin="0,0,12,0"/>
                 <StackPanel>
                     <TextBlock Text="ROG Strix Fusion 300" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
-                    <TextBlock x:Name="TxtSubHeader" Text="USB VID_0B05 · PID_1859 — bez Armoury Crate" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
+                    <TextBlock x:Name="TxtSubHeader" Text="USB VID_0B05 · PID_1859 — no Armoury Crate" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
                 </StackPanel>
             </StackPanel>
             <Border Grid.Column="1" x:Name="BadgeConnection" CornerRadius="14" Padding="12,5"
                     Background="#182722" BorderBrush="#245B46" BorderThickness="1" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="DotConnection" Width="8" Height="8" Fill="{StaticResource OkBrush}" Margin="0,0,7,0"/>
-                    <TextBlock x:Name="TxtConnection" Text="Hledám sluchátka…" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                    <TextBlock x:Name="TxtConnection" Text="Searching…" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
                 </StackPanel>
             </Border>
         </Grid>
 
         <!-- Navigation Pills -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,14">
-            <RadioButton x:Name="TabAudio" Content="Zvuk &amp; Mikrofon" Style="{StaticResource NavTabStyle}" IsChecked="True" Checked="NavTab_Checked"/>
-            <RadioButton x:Name="TabEq" Content="Ekvalizér" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked"/>
+            <RadioButton x:Name="TabAudio" Content="Audio &amp; Mic" Style="{StaticResource NavTabStyle}" IsChecked="True" Checked="NavTab_Checked"/>
+            <RadioButton x:Name="TabEq" Content="Equalizer" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked"/>
             <RadioButton x:Name="TabLed" Content="LED &amp; HID" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked"/>
-            <RadioButton x:Name="TabDriver" Content="Ovladač &amp; Nastavení" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked"/>
+            <RadioButton x:Name="TabDriver" Content="Driver &amp; Settings" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked"/>
         </StackPanel>
 
         <!-- Tab Content -->
@@ -61,16 +61,16 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="PŘEHRÁVÁNÍ (VÝSTUP)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,3"/>
+                                    <TextBlock Text="PLAYBACK (OUTPUT)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,3"/>
                                     <TextBlock x:Name="TxtRenderName" Text="ROG Strix HS" FontSize="14.5" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="TxtRenderFormat" Text="Formát: —" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="TxtRenderFormat" Text="Format: —" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border x:Name="BadgeRenderDefault" CornerRadius="6" Padding="8,4" Margin="0,0,8,0"
                                             Background="#172A24" BorderBrush="#26C485" BorderThickness="1" Visibility="Collapsed">
-                                        <TextBlock Text="Výchozí zařízení" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource OkBrush}"/>
+                                        <TextBlock Text="Default device" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource OkBrush}"/>
                                     </Border>
-                                    <Button x:Name="BtnSetDefaultRender" Content="Nastavit jako výchozí" Style="{StaticResource DarkButton}" Click="BtnSetDefaultRender_Click"/>
+                                    <Button x:Name="BtnSetDefaultRender" Content="Set as default" Style="{StaticResource DarkButton}" Click="BtnSetDefaultRender_Click"/>
                                 </StackPanel>
                             </Grid>
 
@@ -80,12 +80,12 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="105"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="BtnMuteRender" Content="Zvuk zap." Width="96" Style="{StaticResource DarkButton}" Margin="0,0,12,0" Click="BtnMuteRender_Click"/>
+                                <Button x:Name="BtnMuteRender" Content="Audio on" Width="96" Style="{StaticResource DarkButton}" Margin="0,0,12,0" Click="BtnMuteRender_Click"/>
                                 <Slider x:Name="SliderRenderVol" Grid.Column="1" Minimum="0" Maximum="100" Style="{StaticResource DarkSlider}"
                                         ValueChanged="SliderRenderVol_ValueChanged"/>
                                 <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtRenderVol" Text="0 %" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                    <TextBlock x:Name="TxtRenderDb" Text="0,0 dB" FontSize="10.5" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right"/>
+                                    <TextBlock x:Name="TxtRenderDb" Text="0.0 dB" FontSize="10.5" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right"/>
                                 </StackPanel>
                             </Grid>
 
@@ -103,15 +103,15 @@
                                 <Border Grid.Row="0" Grid.Column="1" Height="6" CornerRadius="3" Background="#222736" Margin="0,2,0,3" ClipToBounds="True">
                                     <Border x:Name="MeterRenderL" HorizontalAlignment="Left" Width="0" CornerRadius="3" Background="{StaticResource OkBrush}"/>
                                 </Border>
-                                <TextBlock Grid.Row="1" Text="P" FontSize="10.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Row="1" Text="R" FontSize="10.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
                                 <Border Grid.Row="1" Grid.Column="1" Height="6" CornerRadius="3" Background="#222736" Margin="0,2,0,2" ClipToBounds="True">
                                     <Border x:Name="MeterRenderR" HorizontalAlignment="Left" Width="0" CornerRadius="3" Background="{StaticResource OkBrush}"/>
                                 </Border>
                             </Grid>
 
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="Prostorový zvuk (Windows Sonic)" Style="{StaticResource DarkButton}" Margin="0,0,8,0" Click="BtnOpenSpatial_Click"/>
-                                <Button Content="Vlastnosti výstupu" Style="{StaticResource DarkButton}" Click="BtnOpenSoundControl_Click"/>
+                                <Button Content="Spatial sound (Windows Sonic)" Style="{StaticResource DarkButton}" Margin="0,0,8,0" Click="BtnOpenSpatial_Click"/>
+                                <Button Content="Output properties" Style="{StaticResource DarkButton}" Click="BtnOpenSoundControl_Click"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -125,16 +125,16 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="MIKROFON (VSTUP)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,3"/>
+                                    <TextBlock Text="MICROPHONE (INPUT)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,3"/>
                                     <TextBlock x:Name="TxtCaptureName" Text="ROG Strix HS" FontSize="14.5" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="TxtCaptureFormat" Text="Formát: —" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="TxtCaptureFormat" Text="Format: —" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border x:Name="BadgeCaptureDefault" CornerRadius="6" Padding="8,4" Margin="0,0,8,0"
                                             Background="#172A24" BorderBrush="#26C485" BorderThickness="1" Visibility="Collapsed">
-                                        <TextBlock Text="Výchozí vstup" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource OkBrush}"/>
+                                        <TextBlock Text="Default input" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource OkBrush}"/>
                                     </Border>
-                                    <Button x:Name="BtnSetDefaultCapture" Content="Nastavit jako výchozí" Style="{StaticResource DarkButton}" Click="BtnSetDefaultCapture_Click"/>
+                                    <Button x:Name="BtnSetDefaultCapture" Content="Set as default" Style="{StaticResource DarkButton}" Click="BtnSetDefaultCapture_Click"/>
                                 </StackPanel>
                             </Grid>
 
@@ -144,12 +144,12 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="105"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="BtnMuteCapture" Content="Mikr. zap." Width="96" Style="{StaticResource DarkButton}" Margin="0,0,12,0" Click="BtnMuteCapture_Click"/>
+                                <Button x:Name="BtnMuteCapture" Content="Mic on" Width="96" Style="{StaticResource DarkButton}" Margin="0,0,12,0" Click="BtnMuteCapture_Click"/>
                                 <Slider x:Name="SliderCaptureVol" Grid.Column="1" Minimum="0" Maximum="100" Style="{StaticResource DarkSlider}"
                                         ValueChanged="SliderCaptureVol_ValueChanged"/>
                                 <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtCaptureVol" Text="0 %" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                    <TextBlock x:Name="TxtCaptureDb" Text="0,0 dB" FontSize="10.5" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right"/>
+                                    <TextBlock x:Name="TxtCaptureDb" Text="0.0 dB" FontSize="10.5" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right"/>
                                 </StackPanel>
                             </Grid>
 
@@ -172,12 +172,12 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <CheckBox x:Name="ChkMicMonitor" Content="Odposlech (test mikrofonu)" Style="{StaticResource SwitchToggle}"
+                                <CheckBox x:Name="ChkMicMonitor" Content="Sidetone (mic test)" Style="{StaticResource SwitchToggle}"
                                           Checked="ChkMicMonitor_Changed" Unchecked="ChkMicMonitor_Changed" Margin="0,0,14,0"/>
                                 <Slider x:Name="SliderMonitorGain" Grid.Column="1" Minimum="10" Maximum="100" Value="65"
-                                        Style="{StaticResource DarkSlider}" ToolTip="Hlasitost odposlechu"
+                                        Style="{StaticResource DarkSlider}" ToolTip="Monitor volume"
                                         ValueChanged="SliderMonitorGain_ValueChanged"/>
-                                <Button Grid.Column="3" Content="Vlastnosti mikrofonu" Style="{StaticResource DarkButton}" Click="BtnOpenMicControl_Click"/>
+                                <Button Grid.Column="3" Content="Mic properties" Style="{StaticResource DarkButton}" Click="BtnOpenMicControl_Click"/>
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -186,10 +186,10 @@
                     <Border Style="{StaticResource CardStyle}" Padding="14,12">
                         <StackPanel>
                             <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap">
-                                <Run Text="Tip pro hardware: " FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
-                                <Run Text="Virtuální prostorový zvuk 7.1 se přepíná přímo fyzickým tlačítkem na levém náušníku (hardwarové DSP uvnitř sluchátek — funguje i bez jakéhokoli ovladače od ASUS). Tlačítka hlasitosti +/− na náušníku se automaticky synchronizují s posuvníkem výše."/>
+                                <Run Text="Hardware tip: " FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                <Run Text="Virtual 7.1 surround is toggled directly by the physical button on the left earcup (onboard DSP inside the headset — works with zero ASUS drivers). Earcup volume +/− buttons stay automatically in sync with the slider above."/>
                             </TextBlock>
-                            <TextBlock Text="Globální zkratka pro ztlumení mikrofonu: Ctrl + Alt + M (lze vypnout v Nastavení)."
+                            <TextBlock Text="Global microphone mute hotkey: Ctrl + Alt + M (can be disabled in Settings)."
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,5,0,0"/>
                         </StackPanel>
                     </Border>
@@ -204,14 +204,14 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="EKVALIZÉR (NÁHRADA ZA ~40 MB SAVITECH APO)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,4"/>
-                                <TextBlock x:Name="TxtEqStatus" Text="Kontroluji Equalizer APO…" FontSize="12.5" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap"/>
-                                <TextBlock Text="Open-source Equalizer APO (~2 MB, bez služeb na pozadí) plně nahrazuje Armoury Crate EQ a je bezpečně omezen jen na výstup ROG Strix HS."
+                                <TextBlock Text="EQUALIZER (REPLACES ~40 MB SAVITECH APO)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="TxtEqStatus" Text="Checking Equalizer APO…" FontSize="12.5" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Open-source Equalizer APO (~2 MB, no background service) fully replaces Armoury Crate EQ and is safely scoped to the ROG Strix HS output only."
                                            FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
-                                <Button x:Name="BtnDownloadEqApo" Content="Stáhnout Equalizer APO" Style="{StaticResource AccentButton}" Click="BtnDownloadEqApo_Click"/>
-                                <CheckBox x:Name="ChkEqEnabled" Content="Aktivní EQ" Style="{StaticResource SwitchToggle}" Margin="0,8,0,0"
+                                <Button x:Name="BtnDownloadEqApo" Content="Download Equalizer APO" Style="{StaticResource AccentButton}" Click="BtnDownloadEqApo_Click"/>
+                                <CheckBox x:Name="ChkEqEnabled" Content="EQ enabled" Style="{StaticResource SwitchToggle}" Margin="0,8,0,0"
                                           HorizontalAlignment="Right" Checked="ChkEqEnabled_Changed" Unchecked="ChkEqEnabled_Changed"/>
                             </StackPanel>
                         </Grid>
@@ -219,7 +219,7 @@
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="PRESETY" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
+                            <TextBlock Text="PRESETS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,8"/>
                             <WrapPanel x:Name="WrapPresets" Margin="0,0,0,14"/>
 
                             <Grid Margin="0,0,0,12">
@@ -232,7 +232,7 @@
                                 <TextBlock Text="Preamp:" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <Slider x:Name="SliderPreamp" Grid.Column="1" Minimum="-12" Maximum="6" TickFrequency="0.5"
                                         IsSnapToTickEnabled="True" Style="{StaticResource DarkSlider}" ValueChanged="EqSlider_ValueChanged"/>
-                                <TextBlock x:Name="TxtPreamp" Grid.Column="2" Text="0,0 dB" FontSize="12.5" FontWeight="SemiBold"
+                                <TextBlock x:Name="TxtPreamp" Grid.Column="2" Text="0.0 dB" FontSize="12.5" FontWeight="SemiBold"
                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <Button Grid.Column="3" Content="Reset Flat" Style="{StaticResource DarkButton}" Click="BtnResetEq_Click"/>
                             </Grid>
@@ -248,7 +248,7 @@
                 <StackPanel x:Name="PanelLed" Visibility="Collapsed">
                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="USB HID ROZHRANÍ (MI_03)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8"/>
+                            <TextBlock Text="USB HID INTERFACE (MI_03)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8"/>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="180"/>
@@ -262,17 +262,17 @@
                                     <RowDefinition Height="24"/>
                                     <RowDefinition Height="24"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="Stav rozhraní:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
+                                <TextBlock Grid.Row="0" Text="Interface status:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
                                 <TextBlock Grid.Row="0" Grid.Column="1" x:Name="TxtHidFound" Text="—" FontSize="12.5" FontWeight="SemiBold"/>
-                                <TextBlock Grid.Row="1" Text="Výrobce řadiče:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
+                                <TextBlock Grid.Row="1" Text="Controller vendor:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
                                 <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TxtHidMfg" Text="—" FontSize="12.5"/>
-                                <TextBlock Grid.Row="2" Text="Název produktu:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
+                                <TextBlock Grid.Row="2" Text="Product string:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
                                 <TextBlock Grid.Row="2" Grid.Column="1" x:Name="TxtHidProd" Text="—" FontSize="12.5"/>
                                 <TextBlock Grid.Row="3" Text="Usage Page / Usage:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
                                 <TextBlock Grid.Row="3" Grid.Column="1" x:Name="TxtHidUsage" Text="—" FontSize="12.5"/>
-                                <TextBlock Grid.Row="4" Text="Délka HID reportů:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
+                                <TextBlock Grid.Row="4" Text="HID report lengths:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
                                 <TextBlock Grid.Row="4" Grid.Column="1" x:Name="TxtHidLengths" Text="—" FontSize="12.5"/>
-                                <TextBlock Grid.Row="5" Text="Cesta zařízení:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
+                                <TextBlock Grid.Row="5" Text="Device path:" Foreground="{StaticResource TextSecondary}" FontSize="12.5"/>
                                 <TextBlock Grid.Row="5" Grid.Column="1" x:Name="TxtHidPath" Text="—" FontSize="11" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
                             </Grid>
                         </StackPanel>
@@ -280,12 +280,12 @@
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="ČERVENÉ LED PODSVÍCENÍ NÁUŠNÍKŮ" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,6"/>
-                            <TextBlock Text="Bezpečnostní poznámka" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock Text="EARCUP RED LED LIGHTING" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Text="Safety note" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" LineHeight="19"
-                                       Text="ROG Strix Fusion 300 má jednobarevné červené LED podsvícení (režimy Statická / Dýchání / Vypnuto), které ASUS řídí přes nedokumentované 16bajtové reporty rozhraní MI_03 (knihovna AudioLEDCtrl_x64.dll). Abychom neriskovali poslání chybných bajtů do firmwaru sluchátek, tato verze do HID záměrně nezapisuje naslepo."/>
+                                       Text="The ROG Strix Fusion 300 features single-color red earcup LEDs (Static / Breathing / Off) controlled by ASUS via undocumented 16-byte MI_03 HID reports (AudioLEDCtrl_x64.dll). To avoid sending unverified bytes to headset firmware, this build intentionally operates in read-only HID mode."/>
                             <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" LineHeight="19" Margin="0,10,0,0"
-                                       Text="Jakmile budeme chtít přidat přímé přepínání LED bez Armoury Crate: stačí jeden krátký záznam přes Wireshark + USBPcap při přepnutí režimu LED a přesný 16bajtový paket doplníme do třídy HeadsetHidService.cs."/>
+                                       Text="To add direct LED switching without Armoury Crate later: capture a single mode toggle via Wireshark + USBPcap and implement the verified 16-byte packet in HeadsetHidService.cs."/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -295,10 +295,10 @@
                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
-                                <TextBlock Text="STAV OVLADAČŮ SLUCHÁTEK (POUZE PRO ČTENÍ)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="HEADSET DRIVER STATUS (READ-ONLY)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button Content="Zkopírovat report" Style="{StaticResource DarkButton}" Margin="0,0,8,0" Click="BtnCopyDiag_Click"/>
-                                    <Button Content="Obnovit" Style="{StaticResource DarkButton}" Click="BtnRefreshDiag_Click"/>
+                                    <Button Content="Copy report" Style="{StaticResource DarkButton}" Margin="0,0,8,0" Click="BtnCopyDiag_Click"/>
+                                    <Button Content="Refresh" Style="{StaticResource DarkButton}" Click="BtnRefreshDiag_Click"/>
                                 </StackPanel>
                             </Grid>
 
@@ -313,7 +313,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="Základní zvuk (MI_00):" Foreground="{StaticResource TextSecondary}" FontSize="12.5" Margin="0,3"/>
+                                <TextBlock Grid.Row="0" Text="Base audio (MI_00):" Foreground="{StaticResource TextSecondary}" FontSize="12.5" Margin="0,3"/>
                                 <TextBlock Grid.Row="0" Grid.Column="1" x:Name="TxtDiagAudio" Text="—" FontSize="12.5" TextWrapping="Wrap" Margin="0,3"/>
                                 <TextBlock Grid.Row="1" Text="Savitech LHDC-X APO:" Foreground="{StaticResource TextSecondary}" FontSize="12.5" Margin="0,3"/>
                                 <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TxtDiagSavitech" Text="—" FontSize="12.5" TextWrapping="Wrap" Margin="0,3"/>
@@ -323,12 +323,12 @@
                                 <TextBlock Grid.Row="3" Grid.Column="1" x:Name="TxtDiagHid" Text="—" FontSize="12.5" TextWrapping="Wrap" Margin="0,3"/>
                             </Grid>
 
-                            <TextBlock Text="Běžící služby &amp; procesy Armoury Crate" FontSize="12.5" FontWeight="SemiBold" Margin="0,12,0,5"/>
+                            <TextBlock Text="Running Armoury Crate services &amp; processes" FontSize="12.5" FontWeight="SemiBold" Margin="0,12,0,5"/>
                             <TextBlock x:Name="TxtDiagServices" Text="—" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" LineHeight="18"/>
 
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                <Button Content="Oficiální Armoury Crate Uninstall Tool" Style="{StaticResource DarkButton}" Click="BtnOpenUninstallTool_Click"/>
-                                <TextBlock Text="  (Aplikace sama nikdy nemaže soubory ani nezastavuje systémové služby.)"
+                                <Button Content="Official Armoury Crate Uninstall Tool" Style="{StaticResource DarkButton}" Click="BtnOpenUninstallTool_Click"/>
+                                <TextBlock Text="  (This app never deletes files or modifies system services.)"
                                            FontSize="11" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </StackPanel>
@@ -336,12 +336,12 @@
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="NASTAVENÍ APLIKACE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,10"/>
-                            <CheckBox x:Name="ChkMinToTray" Content="Při zavření okna minimalizovat do systémové lišty"
+                            <TextBlock Text="APP SETTINGS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,10"/>
+                            <CheckBox x:Name="ChkMinToTray" Content="Minimize to system tray when closing window"
                                       Style="{StaticResource SwitchToggle}" Margin="0,0,0,10" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
-                            <CheckBox x:Name="ChkHotkey" Content="Globální klávesová zkratka Ctrl + Alt + M pro ztlumení mikrofonu"
+                            <CheckBox x:Name="ChkHotkey" Content="Global hotkey Ctrl + Alt + M to mute microphone"
                                       Style="{StaticResource SwitchToggle}" Margin="0,0,0,10" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
-                            <CheckBox x:Name="ChkStartup" Content="Spouštět automaticky po startu Windows (minimalizovaně)"
+                            <CheckBox x:Name="ChkStartup" Content="Launch automatically on Windows startup (minimized)"
                                       Style="{StaticResource SwitchToggle}" Checked="ChkStartup_Changed" Unchecked="ChkStartup_Changed"/>
                         </StackPanel>
                     </Border>
@@ -351,8 +351,8 @@
 
         <!-- Footer -->
         <Grid Grid.Row="3" Margin="0,12,0,0">
-            <TextBlock x:Name="TxtFooter" Text="Nativní WASAPI · nulová závislost na Armoury Crate" FontSize="11" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-            <Button Content="Skrýt do lišty" Style="{StaticResource DarkButton}" HorizontalAlignment="Right" Padding="12,5" FontSize="11.5" Click="BtnHideToTray_Click"/>
+            <TextBlock x:Name="TxtFooter" Text="Native WASAPI · zero dependency on Armoury Crate" FontSize="11" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+            <Button Content="Hide to tray" Style="{StaticResource DarkButton}" HorizontalAlignment="Right" Padding="12,5" FontSize="11.5" Click="BtnHideToTray_Click"/>
         </Grid>
     </Grid>
 </Window>

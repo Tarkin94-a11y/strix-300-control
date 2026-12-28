@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _settings = _settingsService.Load();
+        _settings.ActiveEqPreset = MapLegacyPresetName(_settings.ActiveEqPreset);
         Icon = IconFactory.CreateWindowIcon();
 
         BuildEqUi();
@@ -95,6 +96,17 @@ public partial class MainWindow : Window
             Hide();
         }
     }
+
+    private static string MapLegacyPresetName(string name) => name switch
+    {
+        "Hry" => "Gaming",
+        "FPS (kroky)" => "FPS (Footsteps)",
+        "Hudba" => "Music",
+        "Film" => "Movie",
+        "Komunikace" => "Voice",
+        "Vlastní" => "Custom",
+        _ => name
+    };
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
@@ -129,7 +141,7 @@ public partial class MainWindow : Window
             var next = _audioService.ToggleCaptureMute();
             if (next.HasValue)
             {
-                TxtFooter.Text = next.Value ? "Mikrofon ztlumen (Ctrl+Alt+M)" : "Mikrofon aktivní (Ctrl+Alt+M)";
+                TxtFooter.Text = next.Value ? "Microphone muted (Ctrl+Alt+M)" : "Microphone active (Ctrl+Alt+M)";
             }
             PollAudio();
             handled = true;
@@ -184,24 +196,24 @@ public partial class MainWindow : Window
         _iconOffline = IconFactory.CreateTrayIcon(connected: false, micMuted: false);
 
         var menu = new System.Windows.Forms.ContextMenuStrip();
-        menu.Items.Add("Otevřít Strix 300 Control", null, (_, _) => Dispatcher.BeginInvoke(RestoreFromTray));
+        menu.Items.Add("Open Strix 300 Control", null, (_, _) => Dispatcher.BeginInvoke(RestoreFromTray));
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
-        _trayRenderItem = new System.Windows.Forms.ToolStripMenuItem("Ztlumit zvuk", null, (_, _) =>
+        _trayRenderItem = new System.Windows.Forms.ToolStripMenuItem("Mute audio", null, (_, _) =>
         {
             _audioService.ToggleRenderMute();
-            Dispatcher.BeginInvoke(PollAudio);
+            Dispatcher.BeginInvoke(() => PollAudio());
         });
-        _trayMicItem = new System.Windows.Forms.ToolStripMenuItem("Ztlumit mikrofon", null, (_, _) =>
+        _trayMicItem = new System.Windows.Forms.ToolStripMenuItem("Mute microphone", null, (_, _) =>
         {
             _audioService.ToggleCaptureMute();
-            Dispatcher.BeginInvoke(PollAudio);
+            Dispatcher.BeginInvoke(() => PollAudio());
         });
         menu.Items.Add(_trayRenderItem);
         menu.Items.Add(_trayMicItem);
-        menu.Items.Add("Nastavit sluchátka jako výchozí", null, (_, _) => Dispatcher.BeginInvoke(SetBothDefault));
+        menu.Items.Add("Set headset as default", null, (_, _) => Dispatcher.BeginInvoke(SetBothDefault));
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-        menu.Items.Add("Ukončit", null, (_, _) => Dispatcher.BeginInvoke(ExitApplication));
+        menu.Items.Add("Exit", null, (_, _) => Dispatcher.BeginInvoke(ExitApplication));
 
         _trayIcon = new System.Windows.Forms.NotifyIcon
         {
@@ -249,14 +261,14 @@ public partial class MainWindow : Window
             _lastConnectedVisual = snap.UsbConnected;
             if (snap.UsbConnected)
             {
-                TxtConnection.Text = "Připojeno";
+                TxtConnection.Text = "Connected";
                 DotConnection.Fill = (Brush)FindResource("OkBrush");
                 BadgeConnection.Background = OnlineBgBrush;
                 BadgeConnection.BorderBrush = OnlineBorderBrush;
             }
             else
             {
-                TxtConnection.Text = "Odpojeno";
+                TxtConnection.Text = "Disconnected";
                 DotConnection.Fill = (Brush)FindResource("WarnBrush");
                 BadgeConnection.Background = OfflineBgBrush;
                 BadgeConnection.BorderBrush = OfflineBorderBrush;
@@ -264,8 +276,8 @@ public partial class MainWindow : Window
         }
 
         // Playback
-        TxtRenderName.Text = snap.RenderAvailable ? snap.RenderName : "Zařízení nepřipojeno";
-        TxtRenderFormat.Text = snap.RenderAvailable ? $"Formát: {snap.RenderFormat}" : "Připojte sluchátka přes USB kabel";
+        TxtRenderName.Text = snap.RenderAvailable ? snap.RenderName : "Device disconnected";
+        TxtRenderFormat.Text = snap.RenderAvailable ? $"Format: {snap.RenderFormat}" : "Connect your headset via USB cable";
         SliderRenderVol.IsEnabled = snap.RenderAvailable;
         BtnMuteRender.IsEnabled = snap.RenderAvailable;
         BtnSetDefaultRender.IsEnabled = snap.RenderAvailable && !snap.RenderIsDefault;
@@ -277,9 +289,9 @@ public partial class MainWindow : Window
             int pct = (int)Math.Round(snap.RenderVolume * 100);
             if (!SliderRenderVol.IsMouseCaptureWithin)
                 SliderRenderVol.Value = pct;
-            TxtRenderVol.Text = snap.RenderMuted ? "ZTL." : $"{pct} %";
+            TxtRenderVol.Text = snap.RenderMuted ? "MUTED" : $"{pct} %";
             TxtRenderDb.Text = $"{snap.RenderVolumeDb:0.0} dB";
-            BtnMuteRender.Content = snap.RenderMuted ? "Ztlumeno" : "Zvuk zap.";
+            BtnMuteRender.Content = snap.RenderMuted ? "Muted" : "Audio on";
             BtnMuteRender.Background = snap.RenderMuted
                 ? (Brush)FindResource("AccentSoftBrush")
                 : (Brush)FindResource("BgCardElevated");
@@ -291,8 +303,8 @@ public partial class MainWindow : Window
         }
 
         // Capture
-        TxtCaptureName.Text = snap.CaptureAvailable ? snap.CaptureName : "Mikrofon nepřipojen";
-        TxtCaptureFormat.Text = snap.CaptureAvailable ? $"Formát: {snap.CaptureFormat}" : "—";
+        TxtCaptureName.Text = snap.CaptureAvailable ? snap.CaptureName : "Microphone disconnected";
+        TxtCaptureFormat.Text = snap.CaptureAvailable ? $"Format: {snap.CaptureFormat}" : "—";
         SliderCaptureVol.IsEnabled = snap.CaptureAvailable;
         BtnMuteCapture.IsEnabled = snap.CaptureAvailable;
         ChkMicMonitor.IsEnabled = snap.CaptureAvailable && snap.RenderAvailable;
@@ -305,9 +317,9 @@ public partial class MainWindow : Window
             int pct = (int)Math.Round(snap.CaptureVolume * 100);
             if (!SliderCaptureVol.IsMouseCaptureWithin)
                 SliderCaptureVol.Value = pct;
-            TxtCaptureVol.Text = snap.CaptureMuted ? "ZTL." : $"{pct} %";
+            TxtCaptureVol.Text = snap.CaptureMuted ? "MUTED" : $"{pct} %";
             TxtCaptureDb.Text = $"{snap.CaptureVolumeDb:0.0} dB";
-            BtnMuteCapture.Content = snap.CaptureMuted ? "Ztlumeno" : "Mikr. zap.";
+            BtnMuteCapture.Content = snap.CaptureMuted ? "Muted" : "Mic on";
             BtnMuteCapture.Background = snap.CaptureMuted
                 ? (Brush)FindResource("AccentSoftBrush")
                 : (Brush)FindResource("BgCardElevated");
@@ -347,8 +359,8 @@ public partial class MainWindow : Window
         if (_trayIcon is not null)
         {
             string tip = snap.UsbConnected
-                ? $"Strix 300: {(int)Math.Round(snap.RenderVolume * 100)}% | Mikr: {(snap.CaptureMuted ? "ZTL." : $"{(int)Math.Round(snap.CaptureVolume * 100)}%")}"
-                : "Strix 300: Odpojeno";
+                ? $"Strix 300: {(int)Math.Round(snap.RenderVolume * 100)}% | Mic: {(snap.CaptureMuted ? "MUTED" : $"{(int)Math.Round(snap.CaptureVolume * 100)}%")}"
+                : "Strix 300: Disconnected";
             if (tip.Length > 63) tip = tip[..63];
             if (!string.Equals(tip, _lastTrayTip, StringComparison.Ordinal))
             {
@@ -357,9 +369,9 @@ public partial class MainWindow : Window
             }
         }
         if (_trayRenderItem is not null)
-            _trayRenderItem.Text = snap.RenderMuted ? "Zapnout zvuk" : "Ztlumit zvuk";
+            _trayRenderItem.Text = snap.RenderMuted ? "Unmute audio" : "Mute audio";
         if (_trayMicItem is not null)
-            _trayMicItem.Text = snap.CaptureMuted ? "Zapnout mikrofon" : "Ztlumit mikrofon";
+            _trayMicItem.Text = snap.CaptureMuted ? "Unmute microphone" : "Mute microphone";
 
         _suppressUiEvents = false;
     }
@@ -385,7 +397,7 @@ public partial class MainWindow : Window
         _cachedHid = _hidService.QueryDevice();
         if (_cachedHid.Found)
         {
-            TxtHidFound.Text = "Detekováno (aktivní)";
+            TxtHidFound.Text = "Detected (active)";
             TxtHidFound.Foreground = (Brush)FindResource("OkBrush");
             TxtHidMfg.Text = _cachedHid.Manufacturer;
             TxtHidProd.Text = _cachedHid.Product;
@@ -395,7 +407,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            TxtHidFound.Text = "Nenalezeno";
+            TxtHidFound.Text = "Not found";
             TxtHidFound.Foreground = (Brush)FindResource("WarnBrush");
             TxtHidMfg.Text = "—";
             TxtHidProd.Text = "—";
@@ -411,7 +423,7 @@ public partial class MainWindow : Window
         _lastReport = report;
 
         TxtDiagAudio.Text = report.UsingMicrosoftUsbAudio
-            ? $"{report.AudioDriverName} — Microsoft {report.AudioDriverVersion} (čistý Plug & Play ovladač ✅)"
+            ? $"{report.AudioDriverName} — Microsoft {report.AudioDriverVersion} (clean Plug & Play driver)"
             : $"{report.AudioDriverName} — {report.AudioDriverProvider} {report.AudioDriverVersion}";
         TxtDiagAudio.Foreground = report.UsingMicrosoftUsbAudio
             ? (Brush)FindResource("OkBrush")
@@ -433,20 +445,20 @@ public partial class MainWindow : Window
             : (Brush)FindResource("OkBrush");
 
         var sb = new StringBuilder();
-        var runningServices = report.ArmouryServices.Where(s => s.Status == "Běží").ToList();
+        var runningServices = report.ArmouryServices.Where(s => s.Status == "Running").ToList();
         if (runningServices.Count == 0 && report.ArmouryProcesses.Count == 0)
         {
-            sb.Append("Žádné běžící služby ani procesy Armoury Crate. Systém je čistý ✅");
+            sb.Append("No Armoury Crate services or processes running. System is clean.");
         }
         else
         {
             if (runningServices.Count > 0)
             {
-                sb.AppendLine("Běžící služby: " + string.Join(", ", runningServices.Select(s => $"{s.Name} ({s.StartType})")));
+                sb.AppendLine("Running services: " + string.Join(", ", runningServices.Select(s => $"{s.Name} ({s.StartType})")));
             }
             if (report.ArmouryProcesses.Count > 0)
             {
-                sb.Append("Běžící procesy: " + string.Join(", ", report.ArmouryProcesses));
+                sb.Append("Running processes: " + string.Join(", ", report.ArmouryProcesses));
             }
         }
         TxtDiagServices.Text = sb.ToString().TrimEnd();
@@ -524,14 +536,14 @@ public partial class MainWindow : Window
         bool installed = _eqService.IsInstalled;
         if (installed)
         {
-            TxtEqStatus.Text = "Equalizer APO je nainstalován a připraven ✅";
+            TxtEqStatus.Text = "Equalizer APO is installed and ready.";
             TxtEqStatus.Foreground = (Brush)FindResource("OkBrush");
             BtnDownloadEqApo.Visibility = Visibility.Collapsed;
             ChkEqEnabled.IsEnabled = true;
         }
         else
         {
-            TxtEqStatus.Text = "Equalizer APO zatím není nainstalován (volitelný).";
+            TxtEqStatus.Text = "Equalizer APO is not installed yet (optional).";
             TxtEqStatus.Foreground = (Brush)FindResource("TextPrimary");
             BtnDownloadEqApo.Visibility = Visibility.Visible;
             ChkEqEnabled.IsEnabled = false;
@@ -571,7 +583,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            TxtEqApplyMessage.Text = "Nastavení uloženo — pro aktivaci filtrů nainstalujte Equalizer APO.";
+            TxtEqApplyMessage.Text = "Settings saved — install Equalizer APO to activate filters.";
         }
     }
 
@@ -647,17 +659,17 @@ public partial class MainWindow : Window
                 _suppressUiEvents = true;
                 ChkMicMonitor.IsChecked = false;
                 _suppressUiEvents = false;
-                TxtFooter.Text = err ?? "Odposlech nelze spustit.";
+                TxtFooter.Text = err ?? "Failed to start microphone monitor.";
             }
             else
             {
-                TxtFooter.Text = "Odposlech mikrofonu zapnut (nízká latence WinMM).";
+                TxtFooter.Text = "Microphone sidetone enabled (low-latency WinMM).";
             }
         }
         else
         {
             _micMonitor.Stop();
-            TxtFooter.Text = "Odposlech mikrofonu vypnut.";
+            TxtFooter.Text = "Microphone sidetone disabled.";
         }
     }
 
@@ -670,7 +682,7 @@ public partial class MainWindow : Window
     {
         if (sender is not Button { Tag: EqPreset preset }) return;
         _suppressUiEvents = true;
-        double[] gains = preset.Name == "Vlastní" ? _settings.CustomEqBands : preset.GainsDb;
+        double[] gains = preset.Name == "Custom" ? _settings.CustomEqBands : preset.GainsDb;
         SliderPreamp.Value = preset.PreampDb;
         TxtPreamp.Text = $"{preset.PreampDb:0.0} dB";
         for (int i = 0; i < 10; i++)
@@ -693,8 +705,8 @@ public partial class MainWindow : Window
         {
             _eqValueLabels[idx].Text = FormatDbShort(e.NewValue);
             _settings.CustomEqBands = _eqSliders.Select(s => s.Value).ToArray();
-            _settings.ActiveEqPreset = "Vlastní";
-            HighlightPresetButton("Vlastní");
+            _settings.ActiveEqPreset = "Custom";
+            HighlightPresetButton("Custom");
         }
         ApplyEqToApo();
     }
@@ -734,17 +746,17 @@ public partial class MainWindow : Window
         var r = _lastReport;
         if (r is null) return;
         var sb = new StringBuilder();
-        sb.AppendLine("=== Strix 300 Control — Diagnostika ===");
-        sb.AppendLine($"USB přítomno: {r.HeadsetUsbPresent}");
-        sb.AppendLine($"Audio ovladač (MI_00): {r.AudioDriverName} | {r.AudioDriverProvider} {r.AudioDriverVersion} | MS usbaudio: {r.UsingMicrosoftUsbAudio}");
+        sb.AppendLine("=== Strix 300 Control — Diagnostics ===");
+        sb.AppendLine($"USB present: {r.HeadsetUsbPresent}");
+        sb.AppendLine($"Audio driver (MI_00): {r.AudioDriverName} | {r.AudioDriverProvider} {r.AudioDriverVersion} | MS usbaudio: {r.UsingMicrosoftUsbAudio}");
         sb.AppendLine($"Savitech APO: {r.SavitechApoInfo}");
         sb.AppendLine($"ForteMedia APO: {r.ForteMediaApoInfo}");
         sb.AppendLine($"ROGAUDIOHID: {r.RogAudioHidInfo}");
         sb.AppendLine($"HID (MI_03): Found={_cachedHid.Found}, Mfg={_cachedHid.Manufacturer}, UsagePage=0x{_cachedHid.UsagePage:X4}, In={_cachedHid.InputLength}B, Out={_cachedHid.OutputLength}B");
-        sb.AppendLine("Běžící služby Armoury: " + string.Join(", ", r.ArmouryServices.Where(s => s.Status == "Běží").Select(s => s.Name)));
-        sb.AppendLine("Běžící procesy Armoury: " + string.Join(", ", r.ArmouryProcesses));
+        sb.AppendLine("Running Armoury services: " + string.Join(", ", r.ArmouryServices.Where(s => s.Status == "Running").Select(s => s.Name)));
+        sb.AppendLine("Running Armoury processes: " + string.Join(", ", r.ArmouryProcesses));
         Clipboard.SetText(sb.ToString());
-        TxtFooter.Text = "Diagnostika zkopírována do schránky.";
+        TxtFooter.Text = "Diagnostics report copied to clipboard.";
     }
 
     private void Setting_Changed(object sender, RoutedEventArgs e)
