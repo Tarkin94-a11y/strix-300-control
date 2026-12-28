@@ -28,7 +28,7 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
   <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-green" />
+  <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--only-blue" />
 </p>
 
 <p align="center">
@@ -108,5 +108,7 @@ If **Strix 300 Control** helps you drop Armoury Crate bloat, you can support fut
 
 ## License
 
-Released under the [MIT License](LICENSE) — Copyright (c) 2026 **Tarkin94-a11y**.
+Released under the [GNU GPL v3.0 only](LICENSE) — Copyright (c) 2026 **Tarkin94-a11y**.
 Provided *"as is"* without warranty of any kind.
+
+This version uses GPL-3.0-only. Earlier MIT releases retain their original terms. Third-party components retain their own licenses.

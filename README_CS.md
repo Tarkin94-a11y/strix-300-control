@@ -21,7 +21,7 @@
   <img alt="Platforma" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
   <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
-  <img alt="Licence" src="https://img.shields.io/badge/license-MIT-green" />
+  <img alt="Licence" src="https://img.shields.io/badge/license-GPL--3.0--only-blue" />
 </p>
 
 <p align="center">
@@ -73,5 +73,7 @@ Před spuštěním ověř SHA-256 hash z přílohy vydání na GitHubu — podro
 
 ## Licence
 
-Vydáno pod licencí [MIT](LICENSE) — Copyright (c) 2026 **Tarkin94-a11y**.
+Vydáno pod licencí [GNU GPL verze 3 (GPL-3.0-only)](LICENSE) — Copyright (c) 2026 **Tarkin94-a11y**.
 Poskytováno *„tak jak je“*, bez jakékoli záruky.
+
+Pro tuto verzi platí GPL-3.0-only. Dřívější vydání pod MIT i komponenty třetích stran si ponechávají původní licence.
